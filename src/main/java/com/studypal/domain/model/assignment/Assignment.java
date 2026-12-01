@@ -77,6 +77,11 @@ public final class Assignment {
 
     public void reviseRequirements(String title, String description, Instant deadline, ImportanceLevel importance) {
         requireNotCancelled();
+        Objects.requireNonNull(deadline, "deadline");
+        if (status == AssignmentStatus.PUBLISHED && deadline.isBefore(this.deadline)) {
+            throw new DomainException(DomainErrorCode.INVALID_TIME_RANGE,
+                    "A published assignment's deadline cannot be moved earlier");
+        }
         applyRequirements(title, description, deadline, importance);
     }
 
@@ -88,7 +93,10 @@ public final class Assignment {
     }
 
     public void cancel() {
-        requireNotCancelled();
+        if (status != AssignmentStatus.PUBLISHED) {
+            throw new DomainException(DomainErrorCode.INVALID_STATE_TRANSITION,
+                    "Only published assignments can be cancelled");
+        }
         status = AssignmentStatus.CANCELLED;
     }
 
