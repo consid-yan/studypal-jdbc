@@ -1,6 +1,8 @@
 package com.studypal.service;
 
-import com.studypal.model.*;
+import com.studypal.application.course.query.CourseProgress;
+import com.studypal.domain.model.course.Course;
+import com.studypal.service.AuthService.LecturerDetails;
 import com.studypal.util.DBUtils;
 
 import java.sql.*;
@@ -36,19 +38,14 @@ public class CourseService {
         return queryCourses(sql);
     }
 
-    public List<Lecturer> getAllLecturers() throws SQLException {
+    public List<LecturerDetails> getAllLecturers() throws SQLException {
         String sql = "SELECT l.*, u.full_name FROM LECTURER l JOIN USER_ACCOUNT u ON l.lecturer_id = u.user_id ORDER BY u.full_name";
-        List<Lecturer> list = new ArrayList<>();
+        List<LecturerDetails> list = new ArrayList<>();
         try (Connection conn = DBUtils.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                list.add(new Lecturer(rs.getLong("lecturer_id"),
-                        rs.getString("employee_no"),
-                        rs.getString("department"),
-                        rs.getString("title"),
-                        rs.getString("office"),
-                        rs.getString("full_name")));
+                list.add(LecturerDetails.read(rs));
             }
         }
         return list;

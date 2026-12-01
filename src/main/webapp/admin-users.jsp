@@ -1,6 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="com.studypal.service.AdminService" %>
-<%@ page import="com.studypal.model.*" %>
+<%@ page import="com.studypal.domain.model.user.account.Role" %>
+<%@ page import="com.studypal.domain.model.user.account.UserAccount" %>
 <%@ page import="java.util.List" %>
 <%
     if (session.getAttribute("user") == null) {
@@ -8,7 +9,7 @@
         return;
     }
     UserAccount currentUser = (UserAccount) session.getAttribute("user");
-    if (!"ADMIN".equals(currentUser.getRole())) {
+    if (currentUser.getRole() != Role.ADMIN) {
         response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission");
         return;
     }
@@ -107,18 +108,18 @@
           <div class="table-like">
             <% if (users != null && !users.isEmpty()) {
                  for (UserAccount u : users) {
-                   String badgeClass = "STUDENT".equals(u.getRole()) ? "badge" : ("LECTURER".equals(u.getRole()) ? "badge accent" : "badge muted");
+                   String badgeClass = u.getRole() == Role.STUDENT ? "badge" : (u.getRole() == Role.LECTURER ? "badge accent" : "badge muted");
             %>
                    <div class="soft-card user-row">
-                     <div class="user-meta"><p class="strong-title"><%= u.getFullName() %></p><span class="muted"><%= u.getUsername() %></span></div>
+                     <div class="user-meta"><p class="strong-title"><%= u.getFullName() %></p><span class="muted"><%= u.getUsername().value() %></span></div>
                      <span class="<%= badgeClass %>"><%= u.getRole() %></span>
-                     <span class="muted"><%= u.getEmail() %></span>
-                     <span class="muted"><%= u.getPhone() != null && !u.getPhone().isEmpty() ? u.getPhone() : "No phone" %></span>
-                     <span class="muted">ID: <%= u.getUserId() %></span>
+                     <span class="muted"><%= u.getEmail().value() %></span>
+                     <span class="muted"><%= u.getPhone().map(phone -> phone.value()).orElse("No phone") %></span>
+                     <span class="muted">ID: <%= u.getId().value() %></span>
                      <div class="button-row">
                        <form method="post" action="${pageContext.request.contextPath}/admin-users.jsp?role=ADMIN" style="display:inline;">
                          <input type="hidden" name="action" value="resetPassword">
-                         <input type="hidden" name="userId" value="<%= u.getUserId() %>">
+                         <input type="hidden" name="userId" value="<%= u.getId().value() %>">
                          <input type="hidden" name="userName" value="<%= u.getFullName() %>">
                          <input type="hidden" name="newPassword" value="studypal123">
                          <button class="action-btn action-btn-secondary" type="submit">Reset password to studypal123</button>

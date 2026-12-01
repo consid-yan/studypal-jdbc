@@ -1,14 +1,17 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="com.studypal.service.CourseService" %>
-<%@ page import="com.studypal.model.*" %>
+<%@ page import="com.studypal.domain.model.course.Course" %>
+<%@ page import="com.studypal.domain.model.user.account.Role" %>
+<%@ page import="com.studypal.domain.model.user.account.UserAccount" %>
 <%@ page import="java.util.List" %>
+<%@ page import="com.studypal.service.AuthService.LecturerDetails" %>
 <%
     if (session.getAttribute("user") == null) {
         response.sendRedirect(request.getContextPath() + "/auth.jsp");
         return;
     }
     UserAccount currentUser = (UserAccount) session.getAttribute("user");
-    if (!"ADMIN".equals(currentUser.getRole())) {
+    if (currentUser.getRole() != Role.ADMIN) {
         response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission");
         return;
     }
@@ -39,7 +42,7 @@
     }
 
     List<Course> courses = null;
-    List<Lecturer> lecturers = null;
+    List<LecturerDetails> lecturers = null;
     int totalCourses = 0, totalLecturers = 0, totalEnrollments = 0;
     try {
         courses = courseService.getAllCourses();
@@ -93,7 +96,7 @@
             <% if (courses != null && !courses.isEmpty()) {
                  for (Course c : courses) { %>
                    <div class="soft-card course-row">
-                     <div><p class="strong-title"><%= c.getCourseName() %></p><p class="muted"><%= c.getCourseCode() %> · <%= c.getSemester() %></p></div>
+                     <div><p class="strong-title"><%= c.getName() %></p><p class="muted"><%= c.getCode().value() %> · <%= c.getSemester() %></p></div>
                      <span class="muted"><%= c.getLecturerName() != null ? c.getLecturerName() : "N/A" %></span>
                      <span class="badge"><%= c.getEnrollmentCount() %> students</span>
                    </div>
@@ -116,8 +119,8 @@
             <div><label>Lecturer Account</label><select name="lecturerId" required>
               <option value="">Select registered lecturer</option>
               <% if (lecturers != null) {
-                   for (Lecturer lec : lecturers) { %>
-                     <option value="<%= lec.getLecturerId() %>"><%= lec.getFullName() %> (<%= lec.getEmployeeNo() %>)</option>
+                   for (LecturerDetails lec : lecturers) { %>
+                     <option value="<%= lec.lecturerId() %>"><%= lec.fullName() %> (<%= lec.employeeNo() %>)</option>
               <%   }
                  } %>
             </select></div>

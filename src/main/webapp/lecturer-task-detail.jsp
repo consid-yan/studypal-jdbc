@@ -1,6 +1,9 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="com.studypal.service.TaskService" %>
-<%@ page import="com.studypal.model.*" %>
+<%@ page import="com.studypal.domain.model.assignment.Assignment" %>
+<%@ page import="com.studypal.domain.model.assignment.LearningStep" %>
+<%@ page import="com.studypal.domain.model.user.account.Role" %>
+<%@ page import="com.studypal.domain.model.user.account.UserAccount" %>
 <%@ page import="java.util.List" %>
 <%
     if (session.getAttribute("user") == null) {
@@ -8,7 +11,7 @@
         return;
     }
     UserAccount currentUser = (UserAccount) session.getAttribute("user");
-    if (!"LECTURER".equals(currentUser.getRole())) {
+    if (currentUser.getRole() != Role.LECTURER) {
         response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission");
         return;
     }
@@ -17,16 +20,16 @@
     try { taskId = Long.parseLong(taskIdStr); } catch (Exception ignored) {}
 
     TaskService taskService = new TaskService();
-    MainTask task = null;
+    Assignment task = null;
     int enrolledCount = 0, completedCount = 0, atRiskCount = 0;
     double avgCompletion = 0.0;
-    List<StudentSubTask> studentProgress = null;
-    List<SubTaskTemplate> stepProgress = null;
+    List<LearningStep> studentProgress = null;
+    List<AssignmentStep> stepProgress = null;
 
     if (taskId != null) {
         try {
             task = taskService.getTaskById(taskId);
-            if (task == null || task.getCreatorId() == null || !task.getCreatorId().equals(currentUser.getUserId())) {
+            if (task == null || task.getCreatorId() == null || !task.getCreatorId().equals(currentUser.getId().value())) {
                 response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission");
                 return;
             }
@@ -87,7 +90,7 @@
           </div>
           <div class="table-like">
             <% if (studentProgress != null && !studentProgress.isEmpty()) {
-                 for (StudentSubTask sp : studentProgress) {
+                 for (LearningStep sp : studentProgress) {
                    int pct = sp.getProgressPercentage();
                    String badgeLabel = pct >= 100 ? "COMPLETED" : (pct == 0 ? "TODO" : "IN_PROGRESS");
                    String badgeClass = pct >= 100 ? "badge" : (pct < 40 ? "badge muted" : "badge accent");
@@ -112,7 +115,7 @@
           <h2>Task Steps</h2>
           <div class="table-like">
             <% if (stepProgress != null && !stepProgress.isEmpty()) {
-                 for (SubTaskTemplate st : stepProgress) {
+                 for (AssignmentStep st : stepProgress) {
                    int done = st.getCompletedCount();
                    int total = st.getTotalStudentCount();
                    int pct = total > 0 ? (done * 100 / total) : 0;

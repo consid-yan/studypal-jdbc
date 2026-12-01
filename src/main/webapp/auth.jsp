@@ -1,6 +1,10 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="com.studypal.service.AuthService" %>
-<%@ page import="com.studypal.model.*" %>
+<%@ page import="com.studypal.domain.model.user.account.Role" %>
+<%@ page import="com.studypal.domain.model.user.account.UserAccount" %>
+<%@ page import="com.studypal.service.AuthService.AdminDetails" %>
+<%@ page import="com.studypal.service.AuthService.LecturerDetails" %>
+<%@ page import="com.studypal.service.AuthService.StudentDetails" %>
 <%
     String registerErrorField = null;
     // Only handle POST requests
@@ -16,21 +20,21 @@
                 UserAccount user = authService.authenticate(username, password);
                 if (user != null) {
                     session.setAttribute("user", user);
-                    session.setAttribute("currentRole", user.getRole());
+                    session.setAttribute("currentRole", user.getRole().name());
 
-                    String role = user.getRole();
-                    if ("LECTURER".equals(role)) {
-                        Lecturer detail = authService.getLecturerDetail(user.getUserId());
+                    Role role = user.getRole();
+                    if (role == Role.LECTURER) {
+                        LecturerDetails detail = authService.getLecturerDetail(user.getId().value());
                         session.setAttribute("roleDetail", detail);
                         response.sendRedirect(request.getContextPath() + "/lecturer-home.jsp?role=LECTURER");
                         return;
-                    } else if ("STUDENT".equals(role)) {
-                        Student detail = authService.getStudentDetail(user.getUserId());
+                    } else if (role == Role.STUDENT) {
+                        StudentDetails detail = authService.getStudentDetail(user.getId().value());
                         session.setAttribute("roleDetail", detail);
                         response.sendRedirect(request.getContextPath() + "/student-home.jsp?role=STUDENT");
                         return;
-                    } else if ("ADMIN".equals(role)) {
-                        Admin detail = authService.getAdminDetail(user.getUserId());
+                    } else if (role == Role.ADMIN) {
+                        AdminDetails detail = authService.getAdminDetail(user.getId().value());
                         session.setAttribute("roleDetail", detail);
                         response.sendRedirect(request.getContextPath() + "/admin-home.jsp?role=ADMIN");
                         return;
@@ -61,7 +65,7 @@
                         UserAccount user = authService.authenticate(username, password);
                         session.setAttribute("user", user);
                         session.setAttribute("currentRole", "STUDENT");
-                        Student detail = authService.getStudentDetail(user.getUserId());
+                        StudentDetails detail = authService.getStudentDetail(user.getId().value());
                         session.setAttribute("roleDetail", detail);
                         response.sendRedirect(request.getContextPath() + "/student-home.jsp?role=STUDENT");
                         return;
@@ -69,7 +73,7 @@
                         if (result.startsWith("Email")) {
                             request.setAttribute("error", "This email is already in use.");
                             registerErrorField = "email";
-                        } else if (result.startsWith("Username")) {
+                        } else if (result.startsWith("Username '")) {
                             request.setAttribute("error", "This username is already taken.");
                             registerErrorField = "username";
                         } else {

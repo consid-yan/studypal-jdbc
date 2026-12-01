@@ -1,7 +1,10 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="com.studypal.service.TaskService" %>
 <%@ page import="com.studypal.service.CourseService" %>
-<%@ page import="com.studypal.model.*" %>
+<%@ page import="com.studypal.domain.model.course.Course" %>
+<%@ page import="com.studypal.domain.model.assignment.Assignment" %>
+<%@ page import="com.studypal.domain.model.user.account.Role" %>
+<%@ page import="com.studypal.domain.model.user.account.UserAccount" %>
 <%@ page import="java.util.List" %>
 <%@ page import="java.sql.Timestamp" %>
 <%
@@ -10,11 +13,11 @@
         return;
     }
     UserAccount currentUser = (UserAccount) session.getAttribute("user");
-    if (!"LECTURER".equals(currentUser.getRole())) {
+    if (currentUser.getRole() != Role.LECTURER) {
         response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission");
         return;
     }
-    Long lecturerId = currentUser.getUserId();
+    Long lecturerId = currentUser.getId().value();
     TaskService taskService = new TaskService();
     CourseService courseService = new CourseService();
     String error = null;
@@ -34,7 +37,7 @@
                 String result = taskService.createMainTask(courseId, lecturerId, title, description, deadline, importance, "COURSE_TASK");
                 if (result == null) {
                     // AI-generated sub-task templates
-                    List<MainTask> tasks = taskService.getTasksByCreatorId(lecturerId);
+                    List<Assignment> tasks = taskService.getTasksByCreatorId(lecturerId);
                     if (tasks != null && !tasks.isEmpty()) {
                         Long newTaskId = tasks.get(0).getMainTaskId();
                         String cName = tasks.get(0).getCourseName();
@@ -52,7 +55,7 @@
         }
     }
 
-    List<MainTask> publishedTasks = null;
+    List<Assignment> publishedTasks = null;
     List<Course> myCourses = null;
     try {
         publishedTasks = taskService.getTasksByCreatorId(lecturerId);
@@ -99,7 +102,7 @@
               <option value="">Select course</option>
               <% if (myCourses != null) {
                    for (Course c : myCourses) { %>
-                     <option value="<%= c.getCourseId() %>"><%= c.getCourseCode() %> - <%= c.getCourseName() %></option>
+                     <option value="<%= c.getId().value() %>"><%= c.getCode().value() %> - <%= c.getName() %></option>
               <%   }
                  } %>
             </select></div></div>
@@ -123,7 +126,7 @@
         <h2>Published Tasks</h2>
         <div class="table-like">
           <% if (publishedTasks != null && !publishedTasks.isEmpty()) {
-               for (MainTask mt : publishedTasks) {
+               for (Assignment mt : publishedTasks) {
                  String impLabel = "MEDIUM"; String impClass = "";
                  switch (mt.getImportanceLevel() != null ? mt.getImportanceLevel() : 3) {
                      case 1: impLabel = "LOW"; impClass = "muted"; break;

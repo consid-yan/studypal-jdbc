@@ -1,24 +1,27 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="com.studypal.service.TaskService" %>
 <%@ page import="com.studypal.service.CourseService" %>
-<%@ page import="com.studypal.model.*" %>
+<%@ page import="com.studypal.application.course.query.CourseProgress" %>
+<%@ page import="com.studypal.domain.model.assignment.LearningStep" %>
+<%@ page import="com.studypal.domain.model.user.account.Role" %>
+<%@ page import="com.studypal.domain.model.user.account.UserAccount" %>
 <%@ page import="java.util.List" %>
 <%
     if (session.getAttribute("user") == null) { response.sendRedirect(request.getContextPath() + "/auth.jsp"); return; }
     UserAccount cu = (UserAccount) session.getAttribute("user");
-    if (!"STUDENT".equals(cu.getRole())) { response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission"); return; }
+    if (cu.getRole() != Role.STUDENT) { response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission"); return; }
     TaskService ts = new TaskService(); CourseService cs = new CourseService();
-    int pending = 0, completed = 0; double rate = 0; List<StudentSubTask> upcoming = null;
+    int pending = 0, completed = 0; double rate = 0; List<LearningStep> upcoming = null;
     List<CourseProgress> courseProgress = null;
     try {
-        pending = ts.getPendingTaskCount(cu.getUserId());
-        rate = ts.getCompletionRate(cu.getUserId());
-        List<StudentSubTask> comp = ts.getTasksByStudentId(cu.getUserId(), null, null, "COMPLETED");
+        pending = ts.getPendingTaskCount(cu.getId().value());
+        rate = ts.getCompletionRate(cu.getId().value());
+        List<LearningStep> comp = ts.getTasksByStudentId(cu.getId().value(), null, null, "COMPLETED");
         completed = comp != null ? comp.size() : 0;
-        upcoming = ts.getUpcomingDeadlines(cu.getUserId(), 3);
+        upcoming = ts.getUpcomingDeadlines(cu.getId().value(), 3);
     } catch (Exception ignored) {}
     try {
-        courseProgress = cs.getStudentCourseProgress(cu.getUserId());
+        courseProgress = cs.getStudentCourseProgress(cu.getId().value());
     } catch (Exception ignored) {}
     int courseCount = courseProgress != null ? courseProgress.size() : 0;
     String courseHint = courseProgress == null ? "No course data" : (courseCount == 0 ? "No course progress yet" : "Courses tracked");
@@ -87,7 +90,7 @@ body{background-color:#F4EBDD;min-height:100vh;overflow-x:hidden}
 <div class="warm-card p-6 fade-in-d1"><div class="flex items-center justify-between mb-4"><h2 class="text-base font-bold text-textDark">Upcoming Deadlines</h2></div>
 <div class="space-y-3">
 <% if (upcoming != null && !upcoming.isEmpty()) {
-     for (StudentSubTask sst : upcoming) { %>
+     for (LearningStep sst : upcoming) { %>
        <div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-cream/60 border border-border/60"><div><p class="text-sm font-semibold text-textDark"><%= sst.getMainTaskTitle() %></p><p class="text-xs text-textMuted mt-0.5"><%= sst.getDeadline() != null ? sst.getDeadline().toString().substring(0,16) : "N/A" %></p></div><span class="text-xs <%= "COMPLETED".equals(sst.getStatus()) ? "bg-primary/10 text-primary" : "bg-accent/15 text-accent" %> px-2 py-0.5 rounded-full font-medium"><%= sst.getStatus() %></span></div>
 <%   }
    } else { %><p class="text-xs text-textMuted py-4">No upcoming deadlines.</p><% } %>
@@ -97,19 +100,21 @@ body{background-color:#F4EBDD;min-height:100vh;overflow-x:hidden}
 <div class="space-y-4">
 <% if (courseProgress != null && !courseProgress.isEmpty()) {
      for (CourseProgress cp : courseProgress) {
-       int coursePct = cp.getCompletionPercentage();
-       String stepSummary = cp.getTotalSteps() > 0
-               ? cp.getCompletedSteps() + " / " + cp.getTotalSteps() + " steps completed"
-               : "No tasks published yet";
+       int coursePct = (int) Math.round(cp.completionRate() * 100);
+       String assignmentSummary = cp.totalAssignments() > 0
+               ? cp.completedAssignments() + " / " + cp.totalAssignments() + " assignments completed"
+               : "No assignments published yet";
+       String semesterLabel = cp.semester().term() + " " + cp.semester().academicYear().startYear()
+               + "–" + cp.semester().academicYear().endYear();
 %>
        <div>
          <div class="flex items-center justify-between gap-3 mb-1">
-           <span class="text-sm font-semibold text-textDark"><%= cp.getCourseName() %></span>
+           <span class="text-sm font-semibold text-textDark"><%= cp.courseName() %></span>
            <span class="text-xs font-semibold text-primary"><%= coursePct %>%</span>
          </div>
          <div class="flex items-center justify-between gap-3 mb-1.5">
-           <span class="text-xs text-textMuted"><%= cp.getCourseCode() %> · <%= cp.getSemester() != null ? cp.getSemester() : "N/A" %></span>
-           <span class="text-xs text-textMuted"><%= stepSummary %></span>
+           <span class="text-xs text-textMuted"><%= cp.courseCode().value() %> · <%= semesterLabel %></span>
+           <span class="text-xs text-textMuted"><%= assignmentSummary %></span>
          </div>
          <div class="w-full h-2 bg-border/60 rounded-full overflow-hidden"><div class="h-full bg-primary rounded-full progress-bar" style="--target-width:<%= coursePct %>%"></div></div>
        </div>
@@ -126,7 +131,7 @@ body{background-color:#F4EBDD;min-height:100vh;overflow-x:hidden}
 </div>
 </div>
 <div class="warm-card p-5 fade-in-d3"><h3 class="text-sm font-bold text-textDark mb-4">Earliest Deadline</h3>
-<% if (upcoming != null && !upcoming.isEmpty()) { StudentSubTask next = upcoming.get(0); %>
+<% if (upcoming != null && !upcoming.isEmpty()) { LearningStep next = upcoming.get(0); %>
 <div class="rounded-xl bg-cream border border-border/60 p-4"><p class="text-xs text-accent font-semibold"><%= next.getDeadline() != null ? next.getDeadline().toString().substring(0,16) : "N/A" %></p><p class="text-sm text-textDark font-semibold mt-1"><%= next.getMainTaskTitle() %></p><p class="text-xs text-textMuted mt-1"><%= next.getTemplateTitle() %></p></div>
 <% } else { %><p class="text-xs text-textMuted py-4">No deadlines.</p><% } %>
 <a href="${pageContext.request.contextPath}/sub-tasks.jsp?role=STUDENT" class="action-btn action-btn-secondary w-full mt-4">Back to My Tasks</a>

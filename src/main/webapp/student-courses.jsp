@@ -1,7 +1,9 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="com.studypal.service.CourseService" %>
 <%@ page import="com.studypal.service.TaskService" %>
-<%@ page import="com.studypal.model.*" %>
+<%@ page import="com.studypal.domain.model.course.Course" %>
+<%@ page import="com.studypal.domain.model.user.account.Role" %>
+<%@ page import="com.studypal.domain.model.user.account.UserAccount" %>
 <%@ page import="java.util.List" %>
 <%
     if (session.getAttribute("user") == null) {
@@ -9,11 +11,11 @@
         return;
     }
     UserAccount currentUser = (UserAccount) session.getAttribute("user");
-    if (!"STUDENT".equals(currentUser.getRole())) {
+    if (currentUser.getRole() != Role.STUDENT) {
         response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission");
         return;
     }
-    Long studentId = currentUser.getUserId();
+    Long studentId = currentUser.getId().value();
     CourseService courseService = new CourseService();
     String error = null;
     String success = null;
@@ -427,8 +429,8 @@ body {
                <div class="warm-card p-5 course-card fade-in-d2">
                  <div class="flex items-start justify-between mb-3">
                    <div>
-                     <h3 class="text-sm font-bold text-textDark"><%= c.getCourseName() %></h3>
-                     <p class="text-xs text-textMuted mt-0.5 font-pixel" style="font-size:8px;"><%= c.getCourseCode() %></p>
+                     <h3 class="text-sm font-bold text-textDark"><%= c.getName() %></h3>
+                     <p class="text-xs text-textMuted mt-0.5 font-pixel" style="font-size:8px;"><%= c.getCode().value() %></p>
                    </div>
                    <span class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">Enrolled</span>
                  </div>
@@ -437,7 +439,7 @@ body {
                    <div class="flex justify-between text-xs"><span class="text-textMuted">Semester</span><span class="text-textDark"><%= c.getSemester() %></span></div>
                  </div>
                  <div class="flex gap-2">
-                   <a href="${pageContext.request.contextPath}/sub-tasks.jsp?role=STUDENT&course=<%= c.getCourseId() %>" class="action-btn action-btn-primary text-xs px-3 py-2">View Tasks</a>
+                   <a href="${pageContext.request.contextPath}/sub-tasks.jsp?role=STUDENT&course=<%= c.getId().value() %>" class="action-btn action-btn-primary text-xs px-3 py-2">View Tasks</a>
                  </div>
                </div>
         <%   }

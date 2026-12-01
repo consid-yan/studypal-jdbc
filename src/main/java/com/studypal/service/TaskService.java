@@ -1,6 +1,7 @@
 package com.studypal.service;
 
-import com.studypal.model.*;
+import com.studypal.domain.model.assignment.Assignment;
+import com.studypal.domain.model.assignment.LearningStep;
 import com.studypal.util.DBUtils;
 
 import java.math.BigDecimal;
@@ -70,13 +71,13 @@ public class TaskService {
 
     // ==================== Instructor: List of Published Assignments ====================
 
-    public List<MainTask> getTasksByCreatorId(Long creatorId) throws SQLException {
+    public List<Assignment> getTasksByCreatorId(Long creatorId) throws SQLException {
         String sql = "SELECT m.*, c.course_code, c.course_name, u.full_name AS creator_name, " +
                      "(SELECT COUNT(*) FROM SUB_TASK_TEMPLATE t WHERE t.main_task_id = m.main_task_id) AS template_count " +
                      "FROM MAIN_TASK m LEFT JOIN COURSE c ON m.course_id = c.course_id " +
                      "JOIN USER_ACCOUNT u ON m.creator_id = u.user_id " +
                      "WHERE m.creator_id = ? ORDER BY m.created_at DESC";
-        List<MainTask> list = new ArrayList<>();
+        List<Assignment> list = new ArrayList<>();
         try (Connection conn = DBUtils.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, creatorId);
@@ -91,7 +92,7 @@ public class TaskService {
 
     // ==================== Instructor: Single Task Details ====================
 
-    public MainTask getTaskById(Long mainTaskId) throws SQLException {
+    public Assignment getTaskById(Long mainTaskId) throws SQLException {
         String sql = "SELECT m.*, c.course_code, c.course_name, u.full_name AS creator_name, " +
                      "(SELECT COUNT(*) FROM SUB_TASK_TEMPLATE t WHERE t.main_task_id = m.main_task_id) AS template_count " +
                      "FROM MAIN_TASK m LEFT JOIN COURSE c ON m.course_id = c.course_id " +
@@ -162,20 +163,20 @@ public class TaskService {
 
     // ==================== Lecturer: Student Progress and Step Aggregation ====================
 
-    public List<StudentSubTask> getStudentProgressByTask(Long mainTaskId) throws SQLException {
+    public List<LearningStep> getStudentProgressByTask(Long mainTaskId) throws SQLException {
         String sql = "SELECT sst.student_id, u.full_name AS student_name, u.email AS student_email, " +
                      "COUNT(*) AS total_steps, SUM(CASE WHEN sst.status = 'COMPLETED' THEN 1 ELSE 0 END) AS completed_steps, " +
                      "(SUM(CASE WHEN sst.status = 'COMPLETED' THEN 1 ELSE 0 END) * 100.0 / COUNT(*)) AS progress_pct " +
                      "FROM STUDENT_SUB_TASK sst JOIN SUB_TASK_TEMPLATE t ON sst.template_id = t.template_id " +
                      "JOIN USER_ACCOUNT u ON sst.student_id = u.user_id " +
                      "WHERE t.main_task_id = ? GROUP BY sst.student_id, u.full_name, u.email ORDER BY u.full_name";
-        List<StudentSubTask> list = new ArrayList<>();
+        List<LearningStep> list = new ArrayList<>();
         try (Connection conn = DBUtils.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, mainTaskId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    StudentSubTask sp = new StudentSubTask();
+                    LearningStep sp = new LearningStep();
                     sp.setStudentId(rs.getLong("student_id"));
                     sp.setStudentName(rs.getString("student_name"));
                     sp.setStudentEmail(rs.getString("student_email"));
@@ -187,19 +188,19 @@ public class TaskService {
         return list;
     }
 
-    public List<SubTaskTemplate> getStepAggregateProgress(Long mainTaskId) throws SQLException {
+    public List<AssignmentStep> getStepAggregateProgress(Long mainTaskId) throws SQLException {
         String sql = "SELECT t.template_id, t.title, t.sequence_order, " +
                      "COUNT(sst.student_sub_task_id) AS total_assigned, " +
                      "SUM(CASE WHEN sst.status = 'COMPLETED' THEN 1 ELSE 0 END) AS completed_count " +
                      "FROM SUB_TASK_TEMPLATE t LEFT JOIN STUDENT_SUB_TASK sst ON t.template_id = sst.template_id " +
                      "WHERE t.main_task_id = ? GROUP BY t.template_id, t.title, t.sequence_order ORDER BY t.sequence_order";
-        List<SubTaskTemplate> list = new ArrayList<>();
+        List<AssignmentStep> list = new ArrayList<>();
         try (Connection conn = DBUtils.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, mainTaskId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    SubTaskTemplate st = new SubTaskTemplate();
+                    AssignmentStep st = new AssignmentStep();
                     st.setTemplateId(rs.getLong("template_id"));
                     st.setTitle(rs.getString("title"));
                     st.setSequenceOrder((Integer) rs.getObject("sequence_order"));
@@ -214,8 +215,8 @@ public class TaskService {
 
     // ==================== Student: Task Filter List ====================
 
-    public List<StudentSubTask> getTasksByStudentId(Long studentId, String keyword,
-                                                     Long courseIdFilter, String statusFilter) throws SQLException {
+    public List<LearningStep> getTasksByStudentId(Long studentId, String keyword,
+                                                  Long courseIdFilter, String statusFilter) throws SQLException {
         var sql = new StringBuilder(
             "SELECT sst.*, t.title AS template_title, t.description AS template_description, " +
             "m.main_task_id AS mt_id, m.title AS main_task_title, m.deadline, c.course_name " +
@@ -234,7 +235,7 @@ public class TaskService {
         }
         sql.append(" ORDER BY m.deadline ASC");
 
-        List<StudentSubTask> list = new ArrayList<>();
+        List<LearningStep> list = new ArrayList<>();
         try (Connection conn = DBUtils.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql.toString())) {
             int idx = 1;
@@ -252,7 +253,7 @@ public class TaskService {
             }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    StudentSubTask sst = mapStudentSubTask(rs);
+                    LearningStep sst = mapStudentSubTask(rs);
                     sst.setMainTaskId(rs.getLong("mt_id"));
                     sst.setDeadline(rs.getTimestamp("deadline"));
                     list.add(sst);
@@ -264,7 +265,7 @@ public class TaskService {
 
     // ==================== Student: Task Details ====================
 
-    public MainTask getMainTaskById(Long mainTaskId) throws SQLException {
+    public Assignment getMainTaskById(Long mainTaskId) throws SQLException {
         String sql = "SELECT m.*, c.course_code, c.course_name, u.full_name AS creator_name, " +
                      "(SELECT COUNT(*) FROM SUB_TASK_TEMPLATE t WHERE t.main_task_id = m.main_task_id) AS template_count " +
                      "FROM MAIN_TASK m LEFT JOIN COURSE c ON m.course_id = c.course_id " +
@@ -281,15 +282,15 @@ public class TaskService {
         return null;
     }
 
-    public List<SubTaskTemplate> getTemplatesByMainTaskId(Long mainTaskId) throws SQLException {
+    public List<AssignmentStep> getTemplatesByMainTaskId(Long mainTaskId) throws SQLException {
         String sql = "SELECT * FROM SUB_TASK_TEMPLATE WHERE main_task_id = ? ORDER BY sequence_order";
-        List<SubTaskTemplate> list = new ArrayList<>();
+        List<AssignmentStep> list = new ArrayList<>();
         try (Connection conn = DBUtils.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, mainTaskId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    SubTaskTemplate t = new SubTaskTemplate();
+                    AssignmentStep t = new AssignmentStep();
                     t.setTemplateId(rs.getLong("template_id"));
                     t.setMainTaskId(rs.getLong("main_task_id"));
                     t.setTitle(rs.getString("title"));
@@ -305,21 +306,21 @@ public class TaskService {
         return list;
     }
 
-    public List<StudentSubTask> getStudentSubTasksByMainTask(Long studentId, Long mainTaskId) throws SQLException {
+    public List<LearningStep> getStudentSubTasksByMainTask(Long studentId, Long mainTaskId) throws SQLException {
         String sql = "SELECT sst.*, t.title AS template_title, t.description AS template_description, " +
                      "m.main_task_id AS mt_id, m.title AS main_task_title, m.deadline, c.course_name " +
                      "FROM STUDENT_SUB_TASK sst JOIN SUB_TASK_TEMPLATE t ON sst.template_id = t.template_id " +
                      "JOIN MAIN_TASK m ON t.main_task_id = m.main_task_id " +
                      "LEFT JOIN COURSE c ON m.course_id = c.course_id " +
                      "WHERE sst.student_id = ? AND t.main_task_id = ? ORDER BY t.sequence_order";
-        List<StudentSubTask> list = new ArrayList<>();
+        List<LearningStep> list = new ArrayList<>();
         try (Connection conn = DBUtils.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, studentId);
             ps.setLong(2, mainTaskId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    StudentSubTask sst = mapStudentSubTask(rs);
+                    LearningStep sst = mapStudentSubTask(rs);
                     sst.setMainTaskId(rs.getLong("mt_id"));
                     sst.setDeadline(rs.getTimestamp("deadline"));
                     list.add(sst);
@@ -429,7 +430,7 @@ public class TaskService {
         return 0;
     }
 
-    public List<StudentSubTask> getUpcomingDeadlines(Long studentId, int limit) throws SQLException {
+    public List<LearningStep> getUpcomingDeadlines(Long studentId, int limit) throws SQLException {
         String sql = "SELECT sst.*, t.title AS template_title, t.description AS template_description, " +
                      "m.main_task_id AS mt_id, " +
                      "m.title AS main_task_title, m.deadline, c.course_name " +
@@ -437,14 +438,14 @@ public class TaskService {
                      "JOIN MAIN_TASK m ON t.main_task_id = m.main_task_id " +
                      "LEFT JOIN COURSE c ON m.course_id = c.course_id " +
                      "WHERE sst.student_id = ? AND sst.status != 'COMPLETED' ORDER BY m.deadline ASC LIMIT ?";
-        List<StudentSubTask> list = new ArrayList<>();
+        List<LearningStep> list = new ArrayList<>();
         try (Connection conn = DBUtils.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, studentId);
             ps.setInt(2, limit);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    StudentSubTask sst = mapStudentSubTask(rs);
+                    LearningStep sst = mapStudentSubTask(rs);
                     sst.setMainTaskId(rs.getLong("mt_id"));
                     sst.setMainTaskTitle(rs.getString("main_task_title"));
                     sst.setDeadline(rs.getTimestamp("deadline"));
@@ -582,8 +583,8 @@ public class TaskService {
         }
     }
 
-    private MainTask mapMainTask(ResultSet rs) throws SQLException {
-        return new MainTask(rs.getLong("main_task_id"),
+    private Assignment mapMainTask(ResultSet rs) throws SQLException {
+        return new Assignment(rs.getLong("main_task_id"),
                 getNullableLong(rs, "course_id"),
                 rs.getLong("creator_id"),
                 rs.getString("title"),
@@ -608,8 +609,8 @@ public class TaskService {
         return rs.wasNull() ? null : value;
     }
 
-    private StudentSubTask mapStudentSubTask(ResultSet rs) throws SQLException {
-        StudentSubTask sst = new StudentSubTask();
+    private LearningStep mapStudentSubTask(ResultSet rs) throws SQLException {
+        LearningStep sst = new LearningStep();
         sst.setStudentSubTaskId(rs.getLong("student_sub_task_id"));
         sst.setStudentId(rs.getLong("student_id"));
         sst.setTemplateId(rs.getLong("template_id"));

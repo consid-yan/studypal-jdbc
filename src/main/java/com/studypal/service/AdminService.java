@@ -1,6 +1,10 @@
 package com.studypal.service;
 
-import com.studypal.model.*;
+import com.studypal.domain.model.user.account.EmailAddress;
+import com.studypal.domain.model.user.account.PhoneNumber;
+import com.studypal.domain.model.user.account.Role;
+import com.studypal.domain.model.user.account.UserAccount;
+import com.studypal.domain.model.user.account.Username;
 import com.studypal.util.DBUtils;
 
 import java.sql.*;
@@ -30,15 +34,7 @@ public class AdminService {
                 ps.setString(i + 1, (String) params.get(i));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    var u = new UserAccount();
-                    u.setUserId(rs.getLong("user_id"));
-                    u.setUsername(rs.getString("username"));
-                    u.setEmail(rs.getString("email"));
-                    u.setFullName(rs.getString("full_name"));
-                    u.setRole(rs.getString("role"));
-                    u.setCreatedAt(rs.getTimestamp("created_at"));
-                    u.setPhone(rs.getString("phone"));
-                    list.add(u);
+                    list.add(UserAccountRow.read(rs));
                 }
             }
         }
@@ -48,6 +44,32 @@ public class AdminService {
     public String createAccount(String username, String email, String password,
                                 String fullName, String phone, String role, String department,
                                 String studentNo, String major, String grade) throws SQLException {
+        Username accountUsername;
+        EmailAddress accountEmail;
+        PhoneNumber accountPhone;
+        try {
+            accountUsername = new Username(username);
+            accountEmail = new EmailAddress(email);
+            accountPhone = UserAccountRow.optionalPhone(phone);
+        } catch (IllegalArgumentException e) {
+            return e.getMessage() + ".";
+        }
+        if (fullName == null || fullName.isBlank()) {
+            return "Full name must not be blank.";
+        }
+        if (password == null || password.isBlank()) {
+            return "Password must not be blank.";
+        }
+        if (role == null) {
+            return "Invalid account role.";
+        }
+        Role accountRole;
+        try {
+            accountRole = Role.valueOf(role);
+        } catch (IllegalArgumentException e) {
+            return "Invalid account role.";
+        }
+
         Connection conn = null;
         try {
             conn = DBUtils.getConnection();
@@ -55,8 +77,8 @@ public class AdminService {
             // Check for duplicates
             String checkSql = "SELECT username, email FROM USER_ACCOUNT WHERE username = ? OR email = ?";
             try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
-                ps.setString(1, username);
-                ps.setString(2, email);
+                ps.setString(1, accountUsername.value());
+                ps.setString(2, accountEmail.value());
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         if (username.equals(rs.getString("username")))
@@ -71,19 +93,19 @@ public class AdminService {
 
             String sql = "INSERT INTO USER_ACCOUNT (username, email, password_hash, full_name, role, phone) VALUES (?, ?, ?, ?, ?, ?)";
             try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-                ps.setString(1, username);
-                ps.setString(2, email);
+                ps.setString(1, accountUsername.value());
+                ps.setString(2, accountEmail.value());
                 ps.setString(3, password);
                 ps.setString(4, fullName);
-                ps.setString(5, role);
-                ps.setString(6, normalizeOptional(phone));
+                ps.setString(5, accountRole.name());
+                ps.setString(6, accountPhone == null ? null : accountPhone.value());
                 ps.executeUpdate();
                 ResultSet rs = ps.getGeneratedKeys();
                 if (!rs.next()) { conn.rollback(); return "Failed to create account."; }
                 long userId = rs.getLong(1);
                 rs.close();
 
-                if ("STUDENT".equals(role)) {
+                if (accountRole == Role.STUDENT) {
                     String sNo = (studentNo != null && !studentNo.isEmpty()) ? studentNo : "STU" + userId;
                     String m = (major != null) ? major : "Undeclared";
                     String g = (grade != null) ? grade : "Stage 1";
@@ -93,7 +115,7 @@ public class AdminService {
                         ps2.setString(3, m); ps2.setString(4, g);
                         ps2.executeUpdate();
                     }
-                } else if ("LECTURER".equals(role)) {
+                } else if (accountRole == Role.LECTURER) {
                     String dept = (department != null) ? department : "General";
                     String sqlSub = "INSERT INTO LECTURER (lecturer_id, employee_no, department) VALUES (?, ?, ?)";
                     try (PreparedStatement ps2 = conn.prepareStatement(sqlSub)) {
@@ -101,7 +123,7 @@ public class AdminService {
                         ps2.setString(3, dept);
                         ps2.executeUpdate();
                     }
-                } else if ("ADMIN".equals(role)) {
+                } else if (accountRole == Role.ADMIN) {
                     String dept = (department != null) ? department : "General";
                     String sqlSub = "INSERT INTO ADMIN (admin_id, admin_no, department) VALUES (?, ?, ?)";
                     try (PreparedStatement ps2 = conn.prepareStatement(sqlSub)) {
@@ -121,11 +143,10 @@ public class AdminService {
         }
     }
 
-    private String normalizeOptional(String value) {
-        return value != null && !value.trim().isEmpty() ? value.trim() : null;
-    }
-
     public String resetPassword(Long userId, String newPassword) {
+        if (newPassword == null || newPassword.isBlank()) {
+            return "Password must not be blank.";
+        }
         String sql = "UPDATE USER_ACCOUNT SET password_hash = ? WHERE user_id = ?";
         try (Connection conn = DBUtils.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

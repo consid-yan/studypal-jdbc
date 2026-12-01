@@ -1,7 +1,10 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="com.studypal.service.TaskService" %>
 <%@ page import="com.studypal.service.CourseService" %>
-<%@ page import="com.studypal.model.*" %>
+<%@ page import="com.studypal.domain.model.course.Course" %>
+<%@ page import="com.studypal.domain.model.assignment.LearningStep" %>
+<%@ page import="com.studypal.domain.model.user.account.Role" %>
+<%@ page import="com.studypal.domain.model.user.account.UserAccount" %>
 <%@ page import="java.util.List" %>
 <%@ page import="java.util.Map" %>
 <%@ page import="java.util.LinkedHashMap" %>
@@ -13,11 +16,11 @@
         return;
     }
     UserAccount currentUser = (UserAccount) session.getAttribute("user");
-    if (!"STUDENT".equals(currentUser.getRole())) {
+    if (currentUser.getRole() != Role.STUDENT) {
         response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission");
         return;
     }
-    Long studentId = currentUser.getUserId();
+    Long studentId = currentUser.getId().value();
     TaskService taskService = new TaskService();
     CourseService courseService = new CourseService();
     String error = null;
@@ -59,9 +62,9 @@
         }
     }
 
-    List<StudentSubTask> allTasks = null;
+    List<LearningStep> allTasks = null;
     List<Course> enrolledCourses = null;
-    Map<String, Map<String, List<StudentSubTask>>> groupedTasks = new LinkedHashMap<>();
+    Map<String, Map<String, List<LearningStep>>> groupedTasks = new LinkedHashMap<>();
     int totalCount = 0, inProgressCount = 0, completedCount = 0, dueThisWeek = 0;
     try {
         enrolledCourses = courseService.getEnrolledCourses(studentId);
@@ -70,7 +73,7 @@
             totalCount = allTasks.size();
             long now = System.currentTimeMillis();
             long weekLater = now + 7L * 24 * 60 * 60 * 1000;
-            for (StudentSubTask sst : allTasks) {
+            for (LearningStep sst : allTasks) {
                 if ("IN_PROGRESS".equals(sst.getStatus())) inProgressCount++;
                 else if ("COMPLETED".equals(sst.getStatus())) completedCount++;
                 if (!"COMPLETED".equals(sst.getStatus()) && sst.getDeadline() != null) {
@@ -354,9 +357,9 @@ body {
               <option value="">All Courses</option>
               <% if (enrolledCourses != null) {
                    for (Course c : enrolledCourses) {
-                     String sel = (courseIdFilter != null && courseIdFilter.equals(c.getCourseId())) ? "selected" : "";
+                     String sel = (courseIdFilter != null && courseIdFilter == c.getId().value()) ? "selected" : "";
               %>
-                     <option value="<%= c.getCourseId() %>" <%= sel %>><%= c.getCourseName() %></option>
+                     <option value="<%= c.getId().value() %>" <%= sel %>><%= c.getName() %></option>
               <%   }
                  } %>
             </select>
@@ -385,13 +388,13 @@ body {
             <% if (success != null) { %><div class="mb-3 p-3 rounded-lg text-sm bg-green-50 text-green-700 border border-green-200"><%= success %></div><% } %>
             <div class="flex flex-col gap-3">
               <% if (!groupedTasks.isEmpty()) {
-                   for (Map.Entry<String, Map<String, List<StudentSubTask>>> courseEntry : groupedTasks.entrySet()) { %>
+                   for (Map.Entry<String, Map<String, List<LearningStep>>> courseEntry : groupedTasks.entrySet()) { %>
                      <section class="rounded-xl border border-border/70 bg-card p-3">
                        <h3 class="text-xs font-semibold text-primary mb-3"><%= courseEntry.getKey() %></h3>
                        <div class="space-y-3">
-                       <% for (Map.Entry<String, List<StudentSubTask>> taskEntry : courseEntry.getValue().entrySet()) {
-                            List<StudentSubTask> taskItems = taskEntry.getValue();
-                            StudentSubTask firstTask = taskItems.get(0);
+                       <% for (Map.Entry<String, List<LearningStep>> taskEntry : courseEntry.getValue().entrySet()) {
+                            List<LearningStep> taskItems = taskEntry.getValue();
+                            LearningStep firstTask = taskItems.get(0);
                        %>
                          <div class="rounded-xl border border-border/60 bg-cream/70 p-3">
                            <div class="flex items-center justify-between gap-3 mb-3">
@@ -404,7 +407,7 @@ body {
                              <% } %>
                            </div>
                            <div class="space-y-3">
-                           <% for (StudentSubTask sst : taskItems) {
+                           <% for (LearningStep sst : taskItems) {
                                 String sstStatus = sst.getStatus();
                                 String statusClass = "COMPLETED".equals(sstStatus) ? "bg-primary/10 text-primary" : ("IN_PROGRESS".equals(sstStatus) ? "bg-accent/15 text-accent" : "border border-border bg-card text-textMuted");
                                 String deadlineText = sst.getDeadline() != null ? sst.getDeadline().toString().substring(0, 16) : "No deadline";

@@ -1,7 +1,10 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="com.studypal.service.CourseService" %>
 <%@ page import="com.studypal.service.TaskService" %>
-<%@ page import="com.studypal.model.*" %>
+<%@ page import="com.studypal.domain.model.course.Course" %>
+<%@ page import="com.studypal.domain.model.assignment.Assignment" %>
+<%@ page import="com.studypal.domain.model.user.account.Role" %>
+<%@ page import="com.studypal.domain.model.user.account.UserAccount" %>
 <%@ page import="java.util.List" %>
 <%
     if (session.getAttribute("user") == null) {
@@ -9,16 +12,16 @@
         return;
     }
     UserAccount currentUser = (UserAccount) session.getAttribute("user");
-    if (!"LECTURER".equals(currentUser.getRole())) {
+    if (currentUser.getRole() != Role.LECTURER) {
         response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission");
         return;
     }
-    Long lecturerId = currentUser.getUserId();
+    Long lecturerId = currentUser.getId().value();
     CourseService courseService = new CourseService();
     TaskService taskService = new TaskService();
 
     List<Course> myCourses = null;
-    List<MainTask> activeTasks = null;
+    List<Assignment> activeTasks = null;
     int courseCount = 0, publishedTaskCount = 0, totalStudents = 0;
     try {
         myCourses = courseService.getCoursesByLecturerId(lecturerId);
@@ -75,7 +78,7 @@
               <div class="row-between" style="align-items:center;margin-bottom:16px"><h2 style="margin:0">Active Tasks</h2><a class="action-btn action-btn-primary" href="${pageContext.request.contextPath}/main-tasks.jsp?role=LECTURER">Publish Task</a></div>
               <div class="table-like">
                 <% if (activeTasks != null && !activeTasks.isEmpty()) {
-                     for (MainTask mt : activeTasks) {
+                     for (Assignment mt : activeTasks) {
                        String dl = mt.getDeadline() != null ? mt.getDeadline().toString().substring(0, 10) : "N/A";
                        int tc = mt.getTemplateCount();
                        double avg = 0;
@@ -96,7 +99,7 @@
               <div class="table-like">
                 <% for (Course c : myCourses) { %>
                   <div class="soft-card course-row">
-                    <div><p class="strong-title"><%= c.getCourseName() %></p><p class="muted"><%= c.getCourseCode() %> · <%= c.getSemester() %></p></div>
+                    <div><p class="strong-title"><%= c.getName() %></p><p class="muted"><%= c.getCode().value() %> · <%= c.getSemester() %></p></div>
                     <span class="badge"><%= c.getEnrollmentCount() %> students</span>
                   </div>
                 <% } %>

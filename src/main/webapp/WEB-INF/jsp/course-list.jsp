@@ -1,22 +1,25 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="com.studypal.service.CourseService" %>
 <%@ page import="com.studypal.service.TaskService" %>
-<%@ page import="com.studypal.model.*" %>
+<%@ page import="com.studypal.domain.model.course.Course" %>
+<%@ page import="com.studypal.domain.model.assignment.Assignment" %>
+<%@ page import="com.studypal.domain.model.user.account.Role" %>
+<%@ page import="com.studypal.domain.model.user.account.UserAccount" %>
 <%@ page import="java.util.List" %>
 <%
     if (session.getAttribute("user") == null) { response.sendRedirect(request.getContextPath() + "/auth.jsp"); return; }
     UserAccount cu = (UserAccount) session.getAttribute("user");
-    if (!"LECTURER".equals(cu.getRole())) { response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission"); return; }
+    if (cu.getRole() != Role.LECTURER) { response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission"); return; }
     CourseService cs = new CourseService(); TaskService ts = new TaskService();
-    List<Course> myCourses = null; List<MainTask> lecturerTasks = null; int tcs = 0, tss = 0, taskCount = 0; double avgP = 0;
+    List<Course> myCourses = null; List<Assignment> lecturerTasks = null; int tcs = 0, tss = 0, taskCount = 0; double avgP = 0;
     try {
-        myCourses = cs.getCoursesByLecturerId(cu.getUserId());
-        lecturerTasks = ts.getTasksByCreatorId(cu.getUserId());
-        tcs = cs.getLecturerCourseCount(cu.getUserId());
-        tss = cs.getLecturerEnrollmentCount(cu.getUserId());
+        myCourses = cs.getCoursesByLecturerId(cu.getId().value());
+        lecturerTasks = ts.getTasksByCreatorId(cu.getId().value());
+        tcs = cs.getLecturerCourseCount(cu.getId().value());
+        tss = cs.getLecturerEnrollmentCount(cu.getId().value());
         taskCount = lecturerTasks != null ? lecturerTasks.size() : 0;
         if (lecturerTasks != null) {
-            for (MainTask mt : lecturerTasks) { avgP += ts.getTaskAvgCompletion(mt.getMainTaskId()); }
+            for (Assignment mt : lecturerTasks) { avgP += ts.getTaskAvgCompletion(mt.getMainTaskId()); }
             if (!lecturerTasks.isEmpty()) avgP /= lecturerTasks.size();
         }
     } catch (Exception ignored) {}
@@ -63,8 +66,8 @@
                    double cp = 0; int courseTaskCount = 0;
                    try {
                      if (lecturerTasks != null) {
-                       for (MainTask mt : lecturerTasks) {
-                         if (mt.getCourseId() != null && mt.getCourseId().equals(c.getCourseId())) {
+                       for (Assignment mt : lecturerTasks) {
+                         if (c.getId().equals(mt.getCourseId())) {
                            cp += ts.getTaskAvgCompletion(mt.getMainTaskId());
                            courseTaskCount++;
                          }
@@ -74,7 +77,7 @@
                    } catch (Exception ignored) {}
             %>
                    <div class="soft-card" <%= myCourses.indexOf(c) > 0 ? "style='margin-top:14px'" : "" %>>
-                     <div class="row-between"><h2><%= c.getCourseName() %></h2><span class="badge"><%= c.getCourseCode() %></span></div>
+                     <div class="row-between"><h2><%= c.getName() %></h2><span class="badge"><%= c.getCode().value() %></span></div>
                      <p class="muted"><%= c.getSemester() %> · <%= c.getEnrollmentCount() %> enrolled students</p>
                      <div class="progress-track" style="margin:12px 0"><div class="progress-fill" style="--target-width:<%= (int)cp %>%"></div></div>
                      <span class="muted"><%= (int)cp %>% completion across all tasks</span>

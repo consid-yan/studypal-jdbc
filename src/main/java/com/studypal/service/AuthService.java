@@ -1,6 +1,9 @@
 package com.studypal.service;
 
-import com.studypal.model.*;
+import com.studypal.domain.model.user.account.EmailAddress;
+import com.studypal.domain.model.user.account.PhoneNumber;
+import com.studypal.domain.model.user.account.UserAccount;
+import com.studypal.domain.model.user.account.Username;
 import com.studypal.util.DBUtils;
 
 import java.sql.*;
@@ -14,26 +17,15 @@ public class AuthService {
             ps.setString(1, account);
             ps.setString(2, account);
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    if (password.equals(rs.getString("password_hash"))) {
-                        UserAccount u = new UserAccount();
-                        u.setUserId(rs.getLong("user_id"));
-                        u.setUsername(rs.getString("username"));
-                        u.setEmail(rs.getString("email"));
-                        u.setPasswordHash(rs.getString("password_hash"));
-                        u.setFullName(rs.getString("full_name"));
-                        u.setRole(rs.getString("role"));
-                        u.setCreatedAt(rs.getTimestamp("created_at"));
-                        u.setPhone(rs.getString("phone"));
-                        return u;
-                    }
+                if (rs.next() && password != null && password.equals(rs.getString("password_hash"))) {
+                    return UserAccountRow.read(rs);
                 }
             }
         }
         return null;
     }
 
-    public Lecturer getLecturerDetail(Long userId) throws SQLException {
+    public LecturerDetails getLecturerDetail(Long userId) throws SQLException {
         String sql = "SELECT l.lecturer_id, l.employee_no, l.department, l.title, l.office, u.full_name " +
                      "FROM LECTURER l JOIN USER_ACCOUNT u ON l.lecturer_id = u.user_id " +
                      "WHERE l.lecturer_id = ?";
@@ -42,51 +34,42 @@ public class AuthService {
             ps.setLong(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    return new Lecturer(rs.getLong("lecturer_id"),
-                            rs.getString("employee_no"),
-                            rs.getString("department"),
-                            rs.getString("title"),
-                            rs.getString("office"),
-                            rs.getString("full_name"));
+                    return LecturerDetails.read(rs);
                 }
             }
         }
         return null;
     }
 
-    public Student getStudentDetail(Long userId) throws SQLException {
+    public StudentDetails getStudentDetail(Long userId) throws SQLException {
         String sql = "SELECT * FROM STUDENT WHERE student_id = ?";
         try (Connection conn = DBUtils.getConnection();
             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    Student s = new Student();
-                    s.setStudentId(rs.getLong("student_id"));
-                    s.setStudentNo(rs.getString("student_no"));
-                    s.setMajor(rs.getString("major"));
-                    s.setGrade(rs.getString("grade"));
-                    s.setClassName(rs.getString("class_name"));
-                    return s;
+                    return new StudentDetails(rs.getLong("student_id"),
+                            rs.getString("student_no"),
+                            rs.getString("major"),
+                            rs.getString("grade"),
+                            rs.getString("class_name"));
                 }
             }
         }
         return null;
     }
 
-    public Admin getAdminDetail(Long userId) throws SQLException {
+    public AdminDetails getAdminDetail(Long userId) throws SQLException {
         String sql = "SELECT * FROM ADMIN WHERE admin_id = ?";
         try (Connection conn = DBUtils.getConnection();
             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    Admin a = new Admin();
-                    a.setAdminId(rs.getLong("admin_id"));
-                    a.setAdminNo(rs.getString("admin_no"));
-                    a.setDepartment(rs.getString("department"));
-                    a.setPosition(rs.getString("position"));
-                    return a;
+                    return new AdminDetails(rs.getLong("admin_id"),
+                            rs.getString("admin_no"),
+                            rs.getString("department"),
+                            rs.getString("position"));
                 }
             }
         }
@@ -99,6 +82,23 @@ public class AuthService {
      */
     public String registerStudent(String username, String email, String password,
                                   String fullName, String phone) throws SQLException {
+        Username accountUsername;
+        EmailAddress accountEmail;
+        PhoneNumber accountPhone;
+        try {
+            accountUsername = new Username(username);
+            accountEmail = new EmailAddress(email);
+            accountPhone = UserAccountRow.optionalPhone(phone);
+        } catch (IllegalArgumentException e) {
+            return e.getMessage() + ".";
+        }
+        if (fullName == null || fullName.isBlank()) {
+            return "Full name must not be blank.";
+        }
+        if (password == null || password.isBlank()) {
+            return "Password must not be blank.";
+        }
+
         Connection conn = null;
         try {
             conn = DBUtils.getConnection();
@@ -106,8 +106,8 @@ public class AuthService {
             // Check if the username and email address already exist
             String checkSql = "SELECT username, email FROM USER_ACCOUNT WHERE username = ? OR email = ?";
             try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
-                ps.setString(1, username);
-                ps.setString(2, email);
+                ps.setString(1, accountUsername.value());
+                ps.setString(2, accountEmail.value());
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         if (username.equals(rs.getString("username"))) {
@@ -124,11 +124,11 @@ public class AuthService {
 
             String sqlUser = "INSERT INTO USER_ACCOUNT (username, email, password_hash, full_name, role, phone) VALUES (?, ?, ?, ?, 'STUDENT', ?)";
             try (PreparedStatement ps = conn.prepareStatement(sqlUser, Statement.RETURN_GENERATED_KEYS)) {
-                ps.setString(1, username);
-                ps.setString(2, email);
+                ps.setString(1, accountUsername.value());
+                ps.setString(2, accountEmail.value());
                 ps.setString(3, password);
                 ps.setString(4, fullName);
-                ps.setString(5, normalizeOptional(phone));
+                ps.setString(5, accountPhone == null ? null : accountPhone.value());
                 ps.executeUpdate();
                 ResultSet rs = ps.getGeneratedKeys();
                 if (!rs.next()) {
@@ -160,7 +160,20 @@ public class AuthService {
         }
     }
 
-    private String normalizeOptional(String value) {
-        return value != null && !value.trim().isEmpty() ? value.trim() : null;
+    // Role details use the current schema's text identifiers and profile fields.
+    public record LecturerDetails(long lecturerId, String employeeNo, String department, String title,
+                                  String office, String fullName) {
+        static LecturerDetails read(ResultSet row) throws SQLException {
+            return new LecturerDetails(row.getLong("lecturer_id"),
+                    row.getString("employee_no"),
+                    row.getString("department"),
+                    row.getString("title"),
+                    row.getString("office"),
+                    row.getString("full_name"));
+        }
     }
+
+    public record StudentDetails(long studentId, String studentNo, String major, String grade, String className) {}
+
+    public record AdminDetails(long adminId, String adminNo, String department, String position) {}
 }

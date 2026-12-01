@@ -1,6 +1,9 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="com.studypal.service.TaskService" %>
-<%@ page import="com.studypal.model.*" %>
+<%@ page import="com.studypal.domain.model.assignment.Assignment" %>
+<%@ page import="com.studypal.domain.model.assignment.LearningStep" %>
+<%@ page import="com.studypal.domain.model.user.account.Role" %>
+<%@ page import="com.studypal.domain.model.user.account.UserAccount" %>
 <%@ page import="java.util.List" %>
 <%
     if (session.getAttribute("user") == null) {
@@ -8,20 +11,20 @@
         return;
     }
     UserAccount currentUser = (UserAccount) session.getAttribute("user");
-    if (!"STUDENT".equals(currentUser.getRole())) {
+    if (currentUser.getRole() != Role.STUDENT) {
         response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission");
         return;
     }
-    Long studentId = currentUser.getUserId();
+    Long studentId = currentUser.getId().value();
     String taskIdStr = request.getParameter("id");
     Long taskId = null;
     try { taskId = Long.parseLong(taskIdStr); } catch (Exception ignored) {}
 
     TaskService taskService = new TaskService();
     String error = null;
-    MainTask mainTask = null;
-    List<SubTaskTemplate> templates = null;
-    List<StudentSubTask> mySubTasks = null;
+    Assignment assignment = null;
+    List<AssignmentStep> templates = null;
+    List<LearningStep> mySubTasks = null;
     double myProgress = 0.0;
     int templateCount = 0;
 
@@ -29,12 +32,12 @@
         try {
             String genResult = taskService.ensureStudentSubTasksExist(studentId, taskId);
             if (genResult != null) error = genResult;
-            mainTask = taskService.getMainTaskById(taskId);
+            assignment = taskService.getMainTaskById(taskId);
             templates = taskService.getTemplatesByMainTaskId(taskId);
             mySubTasks = taskService.getStudentSubTasksByMainTask(studentId, taskId);
             if (mySubTasks != null && !mySubTasks.isEmpty()) {
                 int completed = 0;
-                for (StudentSubTask sst : mySubTasks) {
+                for (LearningStep sst : mySubTasks) {
                     if ("COMPLETED".equals(sst.getStatus())) completed++;
                 }
                 myProgress = (completed * 100.0) / mySubTasks.size();
@@ -45,8 +48,8 @@
         }
     }
     String impLabel = "";
-    if (mainTask != null && mainTask.getImportanceLevel() != null) {
-        switch (mainTask.getImportanceLevel()) {
+    if (assignment != null && assignment.getImportanceLevel() != null) {
+        switch (assignment.getImportanceLevel()) {
             case 1: impLabel = "LOW"; break; case 2: impLabel = "MEDIUM"; break;
             case 3: impLabel = "HIGH"; break; case 4: impLabel = "VERY_HIGH"; break;
             case 5: impLabel = "CRITICAL"; break; default: impLabel = "MEDIUM";
@@ -224,9 +227,9 @@ body { background-color: #F4EBDD; min-height: 100vh; overflow-x: hidden; }
         <section class="warm-card p-6 mb-6 fade-in">
           <div class="flex items-start justify-between gap-4 flex-wrap">
             <div>
-              <p class="text-xs text-textMuted font-pixel mb-2" style="font-size:8px;">MAINTASK · <%= mainTask != null && mainTask.getCourseName() != null ? mainTask.getCourseName() : "Personal Task" %></p>
-              <h2 class="text-2xl font-bold text-textDark"><%= mainTask != null ? mainTask.getTitle() : "N/A" %></h2>
-              <p class="text-sm text-textMuted mt-2 max-w-[720px]"><%= mainTask != null && mainTask.getDescription() != null ? mainTask.getDescription() : "" %></p>
+              <p class="text-xs text-textMuted font-pixel mb-2" style="font-size:8px;">MAINTASK · <%= assignment != null && assignment.getCourseName() != null ? assignment.getCourseName() : "Personal Task" %></p>
+              <h2 class="text-2xl font-bold text-textDark"><%= assignment != null ? assignment.getTitle() : "N/A" %></h2>
+              <p class="text-sm text-textMuted mt-2 max-w-[720px]"><%= assignment != null && assignment.getDescription() != null ? assignment.getDescription() : "" %></p>
             </div>
             <span class="text-xs bg-accent/15 text-accent px-3 py-1 rounded-full font-semibold"><%= impLabel %></span>
           </div>
@@ -238,12 +241,12 @@ body { background-color: #F4EBDD; min-height: 100vh; overflow-x: hidden; }
         <div class="detail-stats grid grid-cols-3 gap-5 mb-8 fade-in-d1">
           <div class="warm-card p-5 detail-card">
             <p class="text-xs text-textMuted mb-1">Course</p>
-            <p class="text-2xl font-bold text-primary"><%= mainTask != null && mainTask.getCourseCode() != null ? mainTask.getCourseCode() : "N/A" %></p>
-            <p class="text-xs text-textMuted mt-1"><%= mainTask != null && mainTask.getCourseName() != null ? mainTask.getCourseName() : "N/A" %></p>
+            <p class="text-2xl font-bold text-primary"><%= assignment != null && assignment.getCourseCode() != null ? assignment.getCourseCode() : "N/A" %></p>
+            <p class="text-xs text-textMuted mt-1"><%= assignment != null && assignment.getCourseName() != null ? assignment.getCourseName() : "N/A" %></p>
           </div>
           <div class="warm-card p-5 detail-card">
             <p class="text-xs text-textMuted mb-1">Deadline</p>
-            <p class="text-2xl font-bold text-accent"><%= mainTask != null && mainTask.getDeadline() != null ? mainTask.getDeadline().toString().substring(0, 16) : "N/A" %></p>
+            <p class="text-2xl font-bold text-accent"><%= assignment != null && assignment.getDeadline() != null ? assignment.getDeadline().toString().substring(0, 16) : "N/A" %></p>
             <p class="text-xs text-textMuted mt-1">yyyy-MM-dd HH:mm</p>
           </div>
           <div class="warm-card p-5 detail-card">
@@ -263,7 +266,7 @@ body { background-color: #F4EBDD; min-height: 100vh; overflow-x: hidden; }
               <div class="space-y-3">
                 <% if (templates != null && !templates.isEmpty()) {
                      int seq = 1;
-                     for (SubTaskTemplate t : templates) { %>
+                     for (AssignmentStep t : templates) { %>
                        <div class="p-4 rounded-xl bg-cream border border-border/60">
                          <div class="flex items-start justify-between gap-3">
                            <div>
@@ -288,7 +291,7 @@ body { background-color: #F4EBDD; min-height: 100vh; overflow-x: hidden; }
               </div>
               <div class="space-y-4">
                 <% if (mySubTasks != null && !mySubTasks.isEmpty()) {
-                     for (StudentSubTask sst : mySubTasks) {
+                     for (LearningStep sst : mySubTasks) {
                        String sstStatus = sst.getStatus();
                        String sstStatusClass = "COMPLETED".equals(sstStatus) ? "bg-primary/10 text-primary" : ("IN_PROGRESS".equals(sstStatus) ? "bg-accent/15 text-accent" : "bg-border text-textMuted");
                        int barPct = "COMPLETED".equals(sstStatus) ? 100 : ("IN_PROGRESS".equals(sstStatus) ? 50 : 0);
@@ -314,8 +317,8 @@ body { background-color: #F4EBDD; min-height: 100vh; overflow-x: hidden; }
             <section class="warm-card p-5 fade-in-d2">
               <h3 class="text-sm font-bold text-textDark mb-4">Task Status</h3>
               <div class="space-y-3 text-sm">
-                <div class="flex justify-between"><span class="text-textMuted">MainTask</span><span class="text-textDark font-medium"><%= mainTask != null ? mainTask.getRoleEnum() : "N/A" %></span></div>
-                <div class="flex justify-between"><span class="text-textMuted">Owner</span><span class="text-textDark font-medium"><%= mainTask != null && mainTask.getCreatorName() != null ? mainTask.getCreatorName() : "N/A" %></span></div>
+                <div class="flex justify-between"><span class="text-textMuted">MainTask</span><span class="text-textDark font-medium"><%= assignment != null ? assignment.getRoleEnum() : "N/A" %></span></div>
+                <div class="flex justify-between"><span class="text-textMuted">Owner</span><span class="text-textDark font-medium"><%= assignment != null && assignment.getCreatorName() != null ? assignment.getCreatorName() : "N/A" %></span></div>
                 <div class="flex justify-between"><span class="text-textMuted">Templates</span><span class="text-textDark font-medium"><%= templateCount %></span></div>
                 <div class="flex justify-between"><span class="text-textMuted">My SubTasks</span><span class="text-primary font-medium"><%= mySubTasks != null ? mySubTasks.size() : 0 %></span></div>
               </div>

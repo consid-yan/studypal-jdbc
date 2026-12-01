@@ -1,26 +1,30 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="com.studypal.service.TaskService" %>
 <%@ page import="com.studypal.service.CourseService" %>
-<%@ page import="com.studypal.model.*" %>
+<%@ page import="com.studypal.application.course.query.CourseProgress" %>
+<%@ page import="com.studypal.domain.model.assignment.LearningStep" %>
+<%@ page import="com.studypal.domain.model.user.account.Role" %>
+<%@ page import="com.studypal.domain.model.user.account.UserAccount" %>
 <%@ page import="java.util.List" %>
+<%@ page import="com.studypal.service.AuthService.StudentDetails" %>
 <%
     if (session.getAttribute("user") == null) {
         response.sendRedirect(request.getContextPath() + "/auth.jsp");
         return;
     }
     UserAccount currentUser = (UserAccount) session.getAttribute("user");
-    if (!"STUDENT".equals(currentUser.getRole())) {
+    if (currentUser.getRole() != Role.STUDENT) {
         response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission");
         return;
     }
-    Long studentId = currentUser.getUserId();
+    Long studentId = currentUser.getId().value();
     String studentFullName = currentUser.getFullName();
     CourseService courseService = new CourseService();
     TaskService taskService = new TaskService();
 
     int enrolledCount = 0, pendingTaskCount = 0;
     double completionRate = 0.0;
-    List<StudentSubTask> upcomingDeadlines = null;
+    List<LearningStep> upcomingDeadlines = null;
     List<CourseProgress> courseProgress = null;
     try {
         enrolledCount = courseService.getEnrolledCourseCount(studentId);
@@ -333,7 +337,7 @@ body {
               <h2 class="text-base font-bold text-textDark mb-4">Today's Focus</h2>
               <div class="space-y-3">
                 <% if (upcomingDeadlines != null && !upcomingDeadlines.isEmpty()) {
-                     for (StudentSubTask sst : upcomingDeadlines) {
+                     for (LearningStep sst : upcomingDeadlines) {
                        String dl = sst.getDeadline() != null ? sst.getDeadline().toString().substring(0, 10) : "";
                        String sstLabel = "IN_PROGRESS".equals(sst.getStatus()) ? "In Progress" : ("NOT_STARTED".equals(sst.getStatus()) ? "Not Started" : sst.getStatus());
                        String sstStyle = "IN_PROGRESS".equals(sst.getStatus()) ? "bg-accent/15 text-accent" : "bg-border text-textMuted";
@@ -357,15 +361,15 @@ body {
               <div class="space-y-5">
                 <% if (courseProgress != null && !courseProgress.isEmpty()) {
                      for (CourseProgress cp : courseProgress) {
-                       int coursePct = cp.getCompletionPercentage();
-                       String stepSummary = cp.getTotalSteps() > 0
-                               ? cp.getCompletedSteps() + " / " + cp.getTotalSteps() + " steps completed"
-                               : "No tasks published yet";
+                       int coursePct = (int) Math.round(cp.completionRate() * 100);
+                       String assignmentSummary = cp.totalAssignments() > 0
+                               ? cp.completedAssignments() + " / " + cp.totalAssignments() + " assignments completed"
+                               : "No assignments published yet";
                 %>
                        <div>
-                         <div class="flex items-center justify-between gap-3 mb-1.5"><p class="text-sm font-semibold text-textDark"><%= cp.getCourseName() %></p><span class="text-xs font-semibold text-primary"><%= coursePct %>%</span></div>
+                         <div class="flex items-center justify-between gap-3 mb-1.5"><p class="text-sm font-semibold text-textDark"><%= cp.courseName() %></p><span class="text-xs font-semibold text-primary"><%= coursePct %>%</span></div>
                          <div class="w-full h-2 bg-border/60 rounded-full overflow-hidden"><div class="h-full bg-primary rounded-full progress-bar" style="--target-width: <%= coursePct %>%;"></div></div>
-                         <p class="text-xs text-textMuted mt-1.5"><%= cp.getCourseCode() %> · <%= stepSummary %></p>
+                         <p class="text-xs text-textMuted mt-1.5"><%= cp.courseCode().value() %> · <%= assignmentSummary %></p>
                        </div>
                 <%   }
                    } else { %><p class="text-xs text-textMuted text-center py-4">No course progress yet.</p><% } %>
@@ -405,7 +409,7 @@ body {
               <div class="space-y-2 text-sm">
                 <div class="flex justify-between"><span class="text-textMuted">Name</span><span class="text-textDark font-medium"><%= studentFullName %></span></div>
                 <div class="flex justify-between"><span class="text-textMuted">Role</span><span class="text-textDark font-medium">Student</span></div>
-                <div class="flex justify-between"><span class="text-textMuted">Student ID</span><span class="text-textDark font-medium"><%= session.getAttribute("roleDetail") instanceof com.studypal.model.Student ? ((com.studypal.model.Student)session.getAttribute("roleDetail")).getStudentNo() : "N/A" %></span></div>
+                <div class="flex justify-between"><span class="text-textMuted">Student ID</span><span class="text-textDark font-medium"><%= session.getAttribute("roleDetail") instanceof StudentDetails ? ((StudentDetails) session.getAttribute("roleDetail")).studentNo() : "N/A" %></span></div>
                 <div class="flex justify-between"><span class="text-textMuted">Joined Courses</span><span class="text-textDark font-medium"><%= enrolledCount %></span></div>
                 <div class="flex justify-between"><span class="text-textMuted">Status</span><span class="text-primary font-medium">Verified</span></div>
               </div>
@@ -428,7 +432,7 @@ body {
               <h3 class="text-sm font-bold text-textDark mb-3">Upcoming Deadlines</h3>
               <div class="space-y-3">
                 <% if (upcomingDeadlines != null && !upcomingDeadlines.isEmpty()) {
-                     for (StudentSubTask sst : upcomingDeadlines) {
+                     for (LearningStep sst : upcomingDeadlines) {
                        String dl = sst.getDeadline() != null ? sst.getDeadline().toString().substring(0, 10) : "N/A"; %>
                        <div class="flex items-start gap-3"><span class="w-2 h-2 rounded-full bg-accent mt-1.5 flex-shrink-0"></span><div><p class="text-xs font-semibold text-accent"><%= dl %></p><p class="text-sm text-textDark"><%= sst.getMainTaskTitle() %></p></div></div>
                 <%   }

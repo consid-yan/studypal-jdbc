@@ -1,9 +1,10 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="com.studypal.service.AdminService" %>
-<%@ page import="com.studypal.model.UserAccount" %>
+<%@ page import="com.studypal.domain.model.user.account.Role" %>
+<%@ page import="com.studypal.domain.model.user.account.UserAccount" %>
 <% if (session.getAttribute("user") == null) { response.sendRedirect(request.getContextPath() + "/auth.jsp"); return; }
    UserAccount currentUser = (UserAccount) session.getAttribute("user");
-   if (!"ADMIN".equals(currentUser.getRole())) { response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission"); return; }
+   if (currentUser.getRole() != Role.ADMIN) { response.sendRedirect(request.getContextPath() + "/states.jsp?state=no-permission"); return; }
    AdminService as = new AdminService(); int[] st = null; try { st = as.getStats(); } catch (Exception e) {}
    int us = st != null ? st[0] : 0; int stu = st != null ? st[1] : 0; int lec = st != null ? st[2] : 0;
    int cs = st != null ? st[4] : 0; int ts = st != null ? st[5] : 0; int en = st != null ? st[6] : 0; %>
