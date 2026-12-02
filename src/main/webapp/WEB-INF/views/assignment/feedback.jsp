@@ -55,4 +55,4 @@
     <a class="action-btn action-btn-secondary" style="margin-top:12px" href="${pageContext.request.contextPath}/assignments/progress?assignmentId=${scope.assignmentId().value()}">Back to Student Progress</a>
   </aside>
 </section>
-<%@ include file="end.jspf" %>
+<%@ include file="../learning/end.jspf" %>

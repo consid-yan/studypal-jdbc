@@ -1,29 +1,33 @@
 name: StudyPal CI
 
 on:
+  push:
+    branches:
+      - "**"
   pull_request:
     branches:
       - main
-  push:
-    branches:
-      - main
-      - "codex/**"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build-and-validate:
-    name: Build WAR and validate SQL
+  build-and-test:
+    name: Build and Verify StudyPal
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     services:
       mysql:
-        image: mysql:8.4
+        image: mysql:8.0.45
         env:
           MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: studypal_ci
+          MYSQL_ROOT_HOST: "%"
         ports:
           - "3306:3306"
         options: >-
@@ -31,6 +35,11 @@ jobs:
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
+
+    env:
+      STUDYPAL_DB_USER: root
+      STUDYPAL_DB_PASSWORD: root
+      MYSQL_PWD: root
 
     steps:
       - name: Check out repository
@@ -43,25 +52,161 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Install MySQL client
+      - name: Install required tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y mysql-client
+          sudo apt-get install -y mysql-client ant
 
-      - name: Validate database schema and demo data
+      - name: Build WAR and resolve test classpath
         run: |
-          mysql --host=127.0.0.1 --port=3306 --user=root --password=root --default-character-set=utf8mb4 studypal_ci < sql/schema.sql
-          mysql --host=127.0.0.1 --port=3306 --user=root --password=root --default-character-set=utf8mb4 studypal_ci < sql/demo-data.sql
+          mvn -B clean package dependency:build-classpath \
+            -Dmdep.outputFile=target/web-test-classpath.txt
 
-      - name: Build Maven WAR
-        run: mvn -B clean package
+          CP="target/classes:target/test-classes:$(cat target/web-test-classpath.txt)"
+          echo "TEST_CP=$CP" >> "$GITHUB_ENV"
 
-      - name: Check WAR artifact exists
-        run: test -f target/studypal.war
+          test -f target/studypal.war
 
-      - name: Upload WAR artifact
+      - name: Run Domain and Application checks
+        run: |
+          java -cp "$TEST_CP" com.studypal.ErrorHandlingChecks
+          java -cp "$TEST_CP" com.studypal.ApplicationAccessPolicyChecks
+          java -cp "$TEST_CP" com.studypal.JdbcTransactionChecks
+
+      - name: Run password and AI checks
+        run: |
+          java -cp "$TEST_CP" com.studypal.infrastructure.security.PasswordSecurityChecks
+          java -cp "$TEST_CP" com.studypal.LearningPlannerHttpChecks
+
+      - name: Run Web infrastructure and controller checks
+        run: |
+          java -cp "$TEST_CP" com.studypal.web.bootstrap.WebInfrastructureChecks
+          java -cp "$TEST_CP" com.studypal.web.controller.account.LoginAttemptsChecks
+          java -cp "$TEST_CP" com.studypal.web.controller.course.CourseControllerChecks
+          java -cp "$TEST_CP" com.studypal.web.controller.assignment.AssignmentControllerChecks
+          java -cp "$TEST_CP" com.studypal.web.controller.assignment.StudentLearningControllerChecks
+
+      - name: Run MySQL integration and concurrency checks
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          run_check() {
+            local schema="$1"
+            local fixture="$2"
+            local class="$3"
+
+            echo "::group::$class"
+
+            mysql -h 127.0.0.1 -u root \
+              -e "CREATE DATABASE $schema CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci"
+
+            if [[ "$fixture" != "empty" ]]; then
+              mysql -h 127.0.0.1 -u root \
+                --default-character-set=utf8mb4 "$schema" \
+                < sql/schema.sql
+            fi
+
+            if [[ "$fixture" == "demo" ]]; then
+              mysql -h 127.0.0.1 -u root \
+                --default-character-set=utf8mb4 "$schema" \
+                < sql/demo-data.sql
+            fi
+
+            STUDYPAL_DB_URL="jdbc:mysql://127.0.0.1:3306/$schema" \
+              java -cp "$TEST_CP" "$class" --isolated-mysql
+
+            echo "::endgroup::"
+          }
+
+          run_check ci_jdbc empty \
+            com.studypal.JdbcMySqlChecks
+
+          run_check ci_repository demo \
+            com.studypal.JdbcRepositoryMySqlChecks
+
+          run_check ci_application demo \
+            com.studypal.ApplicationServiceMySqlChecks
+
+          run_check ci_policy demo \
+            com.studypal.ApplicationPolicyMySqlChecks
+
+          run_check ci_identifier demo \
+            com.studypal.LoginIdentifierMySqlChecks
+
+          run_check ci_reinstatement demo \
+            com.studypal.DisabledReinstatementMySqlChecks
+
+          run_check ci_bootstrap schema \
+            com.studypal.infrastructure.bootstrap.InitialAdministratorMySqlChecks
+
+          run_check ci_directory demo \
+            com.studypal.AccountDirectoryMySqlChecks
+
+          run_check ci_course demo \
+            com.studypal.CourseWorkspaceMySqlChecks
+
+          run_check ci_teaching demo \
+            com.studypal.TeachingAssignmentMySqlChecks
+
+          run_check ci_learning demo \
+            com.studypal.StudentLearningMySqlChecks
+
+          run_check ci_web demo \
+            com.studypal.web.bootstrap.WebHttpChecks
+
+          run_check ci_account_web demo \
+            com.studypal.web.bootstrap.AccountWebChecks
+
+          run_check ci_course_web demo \
+            com.studypal.web.bootstrap.CourseHttpChecks
+
+          run_check ci_assignment_web demo \
+            com.studypal.web.bootstrap.AssignmentHttpChecks
+
+          run_check ci_learning_web demo \
+            com.studypal.web.bootstrap.StudentLearningHttpChecks
+
+      - name: Precompile all JSP views
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          WEB="$(realpath target/studypal)"
+          JSP_CP="$(cat target/web-test-classpath.txt):/usr/share/ant/lib/*:$WEB/WEB-INF/classes:$WEB/WEB-INF/lib/*"
+
+          mapfile -t VIEWS < <(
+            find "$WEB" -type f -name '*.jsp' \
+              -printf '%P\n' | sort
+          )
+
+          test "${#VIEWS[@]}" -gt 0
+
+          mkdir -p target/jasper
+
+          java -cp "$JSP_CP" org.apache.jasper.JspC \
+            -uriroot "$WEB" \
+            -d target/jasper \
+            -compile \
+            -die1 \
+            "${VIEWS[@]}"
+
+      - name: Verify deployment configuration and WAR
+        run: |
+          java -cp "$TEST_CP" \
+            com.studypal.DeploymentConfigurationChecks \
+            target/studypal.war
+
+          jar tf target/studypal.war > target/war-entries.txt
+          sha256sum target/studypal.war > target/studypal.war.sha256
+
+      - name: Upload verified WAR
         uses: actions/upload-artifact@v4
         with:
           name: studypal-war
-          path: target/studypal.war
+          path: |
+            target/studypal.war
+            target/studypal.war.sha256
+            target/war-entries.txt
           if-no-files-found: error
+          retention-days: 14

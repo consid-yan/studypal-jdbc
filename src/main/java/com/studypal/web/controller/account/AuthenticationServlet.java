@@ -50,7 +50,7 @@ public final class AuthenticationServlet extends HttpServlet {
         }
 
         var parameters = new RequestParameters(request);
-        String returnTo = null;
+        String returnTo;
         try {
             parameters.requireOnly(LOGIN_FIELDS);
             returnTo = prepareDestination(request, parameters);

@@ -116,7 +116,7 @@ public final class JdbcMySqlChecks {
             check(rowCount() == 2, "Writes before, inside and after the nested failure should all roll back");
         }
 
-        private void readCommitted(ExecutorService workers) throws Exception {
+        private void readCommitted(ExecutorService workers) {
             CountDownLatch updated = new CountDownLatch(1);
             CountDownLatch mayCommit = new CountDownLatch(1);
             long[] writerConnectionId = new long[1];

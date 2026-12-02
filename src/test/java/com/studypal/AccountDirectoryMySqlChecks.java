@@ -2,6 +2,7 @@ package com.studypal;
 
 import com.studypal.application.account.AccountDirectory;
 import com.studypal.application.account.AccountService;
+import com.studypal.application.account.query.AccountDirectoryQueries;
 import com.studypal.domain.id.UserId;
 import com.studypal.domain.model.user.account.AccountStatus;
 import com.studypal.domain.model.user.account.EmailAddress;
@@ -42,7 +43,7 @@ public final class AccountDirectoryMySqlChecks {
                 && detail.administrator() == null && detail.lecturer() == null, "Disabled target has a typed profile");
         check(!detail.toString().contains("$argon2") && !filtered.toString().contains("$argon2")
                 && !detail.toString().toLowerCase().contains("private"), "Projections contain no credentials or notes");
-        check(directory.eligibleLecturers(ADMIN, null).entries().stream().map(entry -> entry.id()).toList()
+        check(directory.eligibleLecturers(ADMIN, null).entries().stream().map(AccountDirectoryQueries.EligibleLecturer::id).toList()
                 .equals(List.of(LECTURER.userId(), SECOND_LECTURER.userId())), "Only active lecturers in ID order");
 
         for (int i = 1; i <= 53; i++) {

@@ -3,8 +3,6 @@ package com.studypal.web.controller.assignment;
 import com.studypal.error.StudyPalException;
 import com.studypal.web.bootstrap.ApplicationComponents;
 import com.studypal.web.controller.WebViews;
-import com.studypal.web.error.RequestErrorCode;
-import com.studypal.web.error.RequestException;
 import com.studypal.web.filter.CsrfFilter;
 import com.studypal.web.request.RequestParameters;
 import jakarta.servlet.ServletException;

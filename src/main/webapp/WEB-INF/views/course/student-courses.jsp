@@ -91,4 +91,4 @@
   </div>
 </c:if>
 <%@ include file="course-pagination.jspf" %>
-<%@ include file="course-end.jspf" %>
+<%@ include file="../learning/end.jspf" %>

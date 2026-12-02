@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** Executable Java 21 checks. Run in a separate JVM from other checks. */
 public final class WebInfrastructureChecks {
@@ -91,7 +92,7 @@ public final class WebInfrastructureChecks {
                 || item.getClass().getSimpleName().endsWith("Queries"))).toList();
         check(adapters.size() == 17, "Twelve repositories and five query adapters");
         for (Object adapter : adapters) {
-            var field = List.of(adapter.getClass().getDeclaredFields()).stream()
+            var field = Stream.of(adapter.getClass().getDeclaredFields())
                     .filter(candidate -> candidate.getType() == JdbcConnectionProvider.class).findFirst().orElseThrow();
             field.setAccessible(true);
             check(field.get(adapter) == provider, "Adapter uses the transaction manager's exact provider");

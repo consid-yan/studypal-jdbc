@@ -8,7 +8,6 @@ import org.apache.catalina.startup.Tomcat;
 import java.net.CookieManager;
 import java.net.InetSocketAddress;
 import java.net.URI;
-import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -18,12 +17,13 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
+import static com.studypal.web.bootstrap.AssignmentHttpChecks.scalar;
+import static com.studypal.web.bootstrap.AssignmentHttpChecks.with;
 import static com.studypal.web.bootstrap.WebHttpChecks.csrf;
 import static com.studypal.web.bootstrap.WebInfrastructureChecks.check;
 
@@ -141,7 +141,7 @@ public final class StudentLearningHttpChecks {
                 progress(student, lecturer, assistant);
                 steps(student, taylor);
                 planning(base, mode, requests, threads, student, assistant, lecturer, taylor);
-                history(student, lecturer, assistant, admin, taylor);
+                history(student, assistant, admin, taylor);
             }
         } finally {
             server.stop();
@@ -256,7 +256,7 @@ public final class StudentLearningHttpChecks {
         }
     }
 
-    private static void history(Browser student, Browser lecturer, Browser assistant, Browser admin, Browser taylor) throws Exception {
+    private static void history(Browser student, Browser assistant, Browser admin, Browser taylor) throws Exception {
         for (String id : List.of("1", "3", "5")) {
             var html = student.get(DETAIL + id, 200);
             check(html.contains("Read-only history") && !html.contains("Request AI Suggestions")
@@ -288,24 +288,10 @@ public final class StudentLearningHttpChecks {
         }
     }
 
-    private static long scalar(String query) throws Exception {
-        try (var connection = DatabaseConfig.dataSource().getConnection(); var statement = connection.createStatement();
-             var rows = statement.executeQuery(query)) {
-            check(rows.next(), "Scalar fixture query");
-            return rows.getLong(1);
-        }
-    }
-
     private static String reviewToken(String html) {
         var matcher = Pattern.compile("name=\"reviewToken\" value=\"([^\"]+)\"").matcher(html);
         check(matcher.find(), "Review token is rendered");
         return matcher.group(1);
-    }
-
-    private static Map<String, String> with(Map<String, String> fields, String name, String value) {
-        var copy = new TreeMap<>(fields);
-        copy.put(name, value);
-        return copy;
     }
 
     private static final class Browser implements AutoCloseable {
@@ -342,9 +328,7 @@ public final class StudentLearningHttpChecks {
         }
 
         private String encode(Map<String, String> fields) {
-            return String.join("&", with(fields, "_csrf", fields.getOrDefault("_csrf", csrf)).entrySet().stream()
-                    .map(field -> URLEncoder.encode(field.getKey(), StandardCharsets.UTF_8) + "="
-                            + URLEncoder.encode(field.getValue(), StandardCharsets.UTF_8)).toList());
+            return AssignmentHttpChecks.encode(with(fields, "_csrf", fields.getOrDefault("_csrf", csrf)));
         }
 
         private HttpResponse<String> send(String path, String body) throws Exception {

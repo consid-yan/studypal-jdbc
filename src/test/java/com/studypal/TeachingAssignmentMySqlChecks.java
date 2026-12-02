@@ -1,6 +1,7 @@
 package com.studypal;
 
 import com.studypal.application.assignment.AssignmentService.Requirements;
+import com.studypal.application.assignment.query.LecturerAssignmentProgressSummary;
 import com.studypal.domain.id.AssignmentFeedbackId;
 import com.studypal.domain.id.AssignmentId;
 import com.studypal.domain.id.AssignmentProgressId;
@@ -36,7 +37,7 @@ public final class TeachingAssignmentMySqlChecks {
                 "Current statistics use one record per active enrollment");
         check(lecturer.current().students().getFirst().completedAt().orElseThrow().toString()
                 .equals("2026-11-13T07:12:36.125Z"), "JDBC preserves completion time in UTC");
-        check(lecturer.history().stream().map(row -> row.enrollmentStatus()).toList()
+        check(lecturer.history().stream().map(LecturerAssignmentProgressSummary.StudentProgress::enrollmentStatus).toList()
                 .equals(List.of(EnrollmentStatus.WITHDRAWN, EnrollmentStatus.REMOVED)),
                 "Authorized history includes the distinct inactive enrollment states");
         var assistant = f.analytics.teachingReport(actor(8), PUBLISHED);

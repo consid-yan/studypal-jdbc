@@ -1,5 +1,6 @@
 package com.studypal.web.controller.analytics;
 
+import com.studypal.application.course.query.LecturerDashboard;
 import com.studypal.web.bootstrap.ApplicationComponents;
 import com.studypal.web.controller.WebViews;
 import com.studypal.web.request.RequestParameters;
@@ -38,7 +39,7 @@ public final class LecturerDashboardServlet extends HttpServlet {
                         assignment.completed(), course.summary().activeEnrollmentCount())))
                 .toList();
         request.setAttribute("activePage", "dashboard");
-        request.setAttribute("courses", courses.stream().map(course -> course.summary()).toList());
+        request.setAttribute("courses", courses.stream().map(LecturerDashboard.Course::summary).toList());
         request.setAttribute("assignments", assignments);
         request.setAttribute("enrollments", courses.stream()
                 .mapToLong(course -> course.summary().activeEnrollmentCount()).sum());

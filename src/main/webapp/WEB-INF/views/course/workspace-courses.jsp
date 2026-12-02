@@ -66,4 +66,4 @@
     </aside>
   </c:if>
 </section>
-<%@ include file="course-end.jspf" %>
+<%@ include file="../learning/end.jspf" %>

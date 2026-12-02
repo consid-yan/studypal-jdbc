@@ -4,11 +4,9 @@ import org.apache.catalina.startup.Tomcat;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -19,6 +17,8 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
+import static com.studypal.web.bootstrap.AssignmentHttpChecks.encode;
+import static com.studypal.web.bootstrap.AssignmentHttpChecks.with;
 import static com.studypal.web.bootstrap.WebHttpChecks.csrf;
 import static com.studypal.web.bootstrap.WebInfrastructureChecks.check;
 
@@ -94,9 +94,9 @@ public final class CourseHttpChecks {
         var fields = Map.of("courseName", "W03 <b>course</b>", "courseCode", "DB201", "academicYear", "2026",
                 "term", "SPRING", "description", "Unicode 学习 <script>untrusted()</script>");
         student.post(COURSE + "/new", fields, 403);
-        lecturer.post(COURSE + "/new", merge(fields, "lecturerId", "3"), 403);
+        lecturer.post(COURSE + "/new", with(fields, "lecturerId", "3"), 403);
         lecturer.post(COURSE + "/new", fields, 303);
-        var created = admin.post(COURSE + "/new", merge(fields, "lecturerId", "2"), 303);
+        var created = admin.post(COURSE + "/new", with(fields, "lecturerId", "2"), 303);
         String detail = header(created, "location").substring(CONTEXT.length());
         String id = detail.replaceAll(".*courseId=(\\d+).*", "$1");
         String initial = lecturer.get(detail, 200).body();
@@ -206,12 +206,6 @@ public final class CourseHttpChecks {
         return response;
     }
 
-    private static Map<String, String> merge(Map<String, String> fields, String name, String value) {
-        var result = new TreeMap<>(fields);
-        result.put(name, value);
-        return result;
-    }
-
     private static String code(String page) {
         var match = CURRENT_CODE.matcher(page);
         check(match.find(), "Authorized lecturer sees the current code");
@@ -253,9 +247,7 @@ public final class CourseHttpChecks {
 
         HttpResponse<String> postWithoutToken(String path, Map<String, String> fields, int status)
                 throws IOException, InterruptedException {
-            String body = String.join("&", fields.entrySet().stream()
-                    .map(entry -> encode(entry.getKey()) + "=" + encode(entry.getValue())).toList());
-            return send(path, body, status);
+            return send(path, encode(fields), status);
         }
 
         private HttpResponse<String> send(String path, String body, int status) throws IOException, InterruptedException {
@@ -274,10 +266,6 @@ public final class CourseHttpChecks {
                     && !response.body().contains("Rechecked the reservation constraint")
                     && !response.body().contains("Review entity relationships"), "No sensitive or private information");
             return response;
-        }
-
-        private static String encode(String value) {
-            return URLEncoder.encode(value, StandardCharsets.UTF_8);
         }
     }
 }

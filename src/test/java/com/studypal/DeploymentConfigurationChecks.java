@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import static com.studypal.JdbcTransactionChecks.check;
@@ -125,7 +126,7 @@ public final class DeploymentConfigurationChecks {
 
     private static void auditWar(Path path) throws IOException {
         try (var war = new ZipFile(path.toFile())) {
-            var privateEntries = war.stream().map(entry -> entry.getName())
+            var privateEntries = war.stream().map(ZipEntry::getName)
                     .filter(name -> PRIVATE_ENTRY.matcher(name).find()).toList();
             check(privateEntries.isEmpty(), "WAR includes private configuration paths: " + privateEntries);
             for (String resource : List.of("WEB-INF/classes/studypal-local.properties.example", "WEB-INF/web.xml",

@@ -61,18 +61,14 @@ public final class MembershipServlet extends HttpServlet {
         var action = params.requiredEnum("action", Action.class);
         CourseId id = action == Action.JOIN ? null : id(params);
         try {
-            if (action == Action.JOIN) {
-                id = memberships.joinCourse(actor, new InvitationCode(params.requiredString("invitationCode")))
-                        .courseId();
-            } else {
-                switch (action) {
-                    case WITHDRAW -> memberships.withdrawFromCourse(actor, id);
-                    case REMOVE -> memberships.removeStudent(actor, id, target(params));
-                    case REINSTATE -> memberships.reinstateStudent(actor, id, target(params));
-                    case APPOINT -> memberships.appointTeachingAssistant(actor, id, target(params));
-                    case REVOKE -> memberships.revokeTeachingAssistant(actor, id, target(params));
-                    case JOIN -> throw new IllegalStateException("Join requires an invitation.");
-                }
+            switch (action) {
+                case JOIN -> id = memberships.joinCourse(actor,
+                        new InvitationCode(params.requiredString("invitationCode"))).courseId();
+                case WITHDRAW -> memberships.withdrawFromCourse(actor, id);
+                case REMOVE -> memberships.removeStudent(actor, id, target(params));
+                case REINSTATE -> memberships.reinstateStudent(actor, id, target(params));
+                case APPOINT -> memberships.appointTeachingAssistant(actor, id, target(params));
+                case REVOKE -> memberships.revokeTeachingAssistant(actor, id, target(params));
             }
         } catch (StudyPalException failure) {
             WebViews.formError(request, response, failure, conflictMessage(action, failure),

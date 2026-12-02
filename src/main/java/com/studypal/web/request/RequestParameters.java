@@ -66,10 +66,6 @@ public final class RequestParameters {
         return parse(name, requiredString(name), Integer::parseInt);
     }
 
-    public Optional<Integer> optionalInt(String name) {
-        return optional(name, Integer::parseInt);
-    }
-
     public boolean requiredBoolean(String name) {
         return parse(name, requiredString(name), RequestParameters::booleanValue);
     }
@@ -90,16 +86,8 @@ public final class RequestParameters {
         return parse(name, requiredString(name), LocalDate::parse);
     }
 
-    public Optional<LocalDate> optionalDate(String name) {
-        return optional(name, LocalDate::parse);
-    }
-
     public Instant requiredInstant(String name) {
         return parse(name, requiredString(name), Instant::parse);
-    }
-
-    public Optional<Instant> optionalInstant(String name) {
-        return optional(name, Instant::parse);
     }
 
     public Instant requiredLocalTimestamp(String name, ZoneId zone) {

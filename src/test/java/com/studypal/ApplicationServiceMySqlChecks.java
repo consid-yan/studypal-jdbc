@@ -1,7 +1,6 @@
 package com.studypal;
 
 import com.studypal.application.account.port.PasswordHasher;
-import com.studypal.application.account.AccountService;
 import com.studypal.application.account.AuthenticationService;
 import com.studypal.application.assignment.AssignmentProgressInitializer;
 import com.studypal.application.assignment.AssignmentService;
@@ -11,7 +10,6 @@ import com.studypal.application.assignment.port.LearningStepRepository;
 import com.studypal.application.assignment.port.LearningStepSuggestion;
 import com.studypal.application.error.ApplicationException;
 import com.studypal.domain.error.DomainException;
-import com.studypal.domain.id.AssignmentId;
 import com.studypal.domain.id.MajorId;
 import com.studypal.domain.model.assignment.ImportanceLevel;
 import com.studypal.domain.model.course.InvitationCode;
@@ -22,7 +20,6 @@ import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.studypal.ApplicationMySqlFixture.*;

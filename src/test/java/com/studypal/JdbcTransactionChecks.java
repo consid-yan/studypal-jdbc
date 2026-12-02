@@ -135,10 +135,9 @@ public final class JdbcTransactionChecks {
         Fixture fixture = new Fixture();
         fixture.manager.inTransaction(() -> {
             Connection outer = fixture.jdbc.read(JdbcTransactionChecks::statementConnection);
-            fixture.manager.inTransaction(() -> {
-                check(outer == fixture.jdbc.write(JdbcTransactionChecks::statementConnection),
-                        "Nested write should join");
-            });
+            fixture.manager.inTransaction(() -> check(outer ==
+                            fixture.jdbc.write(JdbcTransactionChecks::statementConnection),
+                    "Nested write should join"));
             check(!fixture.events.contains("commit"), "Nested success should leave commit to the outer transaction");
         });
         fixture.verifyEvents("open", "read-committed", "auto-commit-off", "commit",
@@ -394,13 +393,12 @@ public final class JdbcTransactionChecks {
                 case "prepareStatement" -> stub(PreparedStatement.class, (statement, call, arguments) ->
                         switch (call.getName()) {
                             case "getConnection" -> proxy;
-                            case "setString" -> null;
+                            case "setString", "close" -> null;
                             case "executeUpdate" -> {
                                 event("insert");
                                 yield 1;
                             }
                             case "getGeneratedKeys" -> generatedKeys();
-                            case "close" -> null;
                             default -> throw new AssertionError(call.getName());
                         });
                 case "setTransactionIsolation" -> event((int) args[0] == Connection.TRANSACTION_READ_COMMITTED
