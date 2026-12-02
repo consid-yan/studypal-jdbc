@@ -67,4 +67,4 @@
     </div>
   </section>
 </c:if>
-<%@ include file="end.jspf" %>
+<%@ include file="../learning/end.jspf" %>

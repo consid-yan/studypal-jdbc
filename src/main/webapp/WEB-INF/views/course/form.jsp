@@ -7,4 +7,4 @@
     <%@ include file="course-fields.jspf" %>
   </div>
 </section>
-<%@ include file="course-end.jspf" %>
+<%@ include file="../learning/end.jspf" %>

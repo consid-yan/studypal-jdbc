@@ -4,11 +4,9 @@ import com.studypal.infrastructure.config.DatabaseConfig;
 import org.apache.catalina.startup.Tomcat;
 
 import java.net.URI;
-import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -268,10 +266,10 @@ public final class AssignmentHttpChecks {
         return scalar("SELECT COUNT(*) FROM ASSIGNMENT_PROGRESS WHERE assignment_id = " + Long.parseLong(id));
     }
 
-    private static long scalar(String sql) throws Exception {
+    static long scalar(String sql) throws Exception {
         try (var connection = DatabaseConfig.dataSource().getConnection(); var stmt = connection.createStatement();
              var rows = stmt.executeQuery(sql)) {
-            rows.next();
+            check(rows.next(), "Scalar fixture query");
             return rows.getLong(1);
         }
     }
@@ -281,15 +279,15 @@ public final class AssignmentHttpChecks {
                 "description", "学习 <script>probe()</script>");
     }
 
-    private static Map<String, String> with(Map<String, String> fields, String key, String value) {
+    static Map<String, String> with(Map<String, String> fields, String key, String value) {
         var changed = new TreeMap<>(fields);
         changed.put(key, value);
         return changed;
     }
 
-    private static String encode(Map<String, String> fields) {
-        return String.join("&", fields.entrySet().stream().map(field -> URLEncoder.encode(field.getKey(), StandardCharsets.UTF_8)
-                + "=" + URLEncoder.encode(field.getValue(), StandardCharsets.UTF_8)).toList());
+    static String encode(Map<String, String> fields) {
+        return String.join("&", fields.entrySet().stream()
+                .map(field -> WebHttpChecks.encode(field.getKey()) + "=" + WebHttpChecks.encode(field.getValue())).toList());
     }
 
     private static final class Browser {

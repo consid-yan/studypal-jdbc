@@ -36,4 +36,4 @@
     <a class="action-btn action-btn-secondary" style="margin-top:16px" href="${pageContext.request.contextPath}/courses/detail?courseId=${courseId}">Back to course</a>
   </div>
 </section>
-<%@ include file="course-end.jspf" %>
+<%@ include file="../learning/end.jspf" %>

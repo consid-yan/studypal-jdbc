@@ -84,7 +84,8 @@ public final class WebViews {
 
     public static void formError(HttpServletRequest request, HttpServletResponse response,
                                  StudyPalException failure, String conflictMessage, String missingMessage) {
-        String message = switch (ErrorMapper.status(failure)) {
+        int status = ErrorMapper.status(failure);
+        String message = switch (status) {
             case 400 -> "Check the required fields and their formats.";
             case 409 -> conflictMessage;
             case 404 -> missingMessage;
@@ -93,7 +94,7 @@ public final class WebViews {
         if (message == null) {
             throw failure;
         }
-        message(request, response, ErrorMapper.status(failure), message);
+        message(request, response, status, message);
     }
 
     public static void message(HttpServletRequest request, HttpServletResponse response, int status, String text) {

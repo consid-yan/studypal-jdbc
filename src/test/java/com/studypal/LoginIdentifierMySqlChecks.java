@@ -6,6 +6,7 @@ import com.studypal.application.account.AuthenticationService;
 import com.studypal.application.account.port.PasswordHasher;
 import com.studypal.application.account.port.UserAccountRepository;
 import com.studypal.application.error.ApplicationException;
+import com.studypal.domain.id.UserId;
 import com.studypal.domain.model.user.account.EmailAddress;
 import com.studypal.domain.model.user.account.PasswordHash;
 import com.studypal.domain.model.user.account.UserAccount;
@@ -235,7 +236,7 @@ public final class LoginIdentifierMySqlChecks {
     }
 
     private long owner(String key) {
-        return f.users.findByLoginIdentifier(key).map(UserAccount::getId).map(id -> id.value()).orElse(0L);
+        return f.users.findByLoginIdentifier(key).map(UserAccount::getId).map(UserId::value).orElse(0L);
     }
 
     private static long reservations(long id) throws SQLException {

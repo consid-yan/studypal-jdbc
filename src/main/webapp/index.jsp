@@ -13,7 +13,6 @@ tailwind.config = {
     extend: {
       colors: {
         cream: '#F4EBDD',
-        creamLight: '#F7F0E4',
         card: '#FFF9EF',
         textDark: '#2E241B',
         textMuted: '#766A5D',
@@ -273,7 +272,6 @@ document.querySelectorAll('a[href="#roles"]').forEach(function (link) {
     e.preventDefault();
     var previewRoles = document.getElementById('preview-roles');
     var target = previewRoles.getClientRects().length ? previewRoles : document.getElementById('roles');
-    if (!target) return;
     target.scrollIntoView({ behavior: 'smooth', block: 'center' });
     target.classList.remove('highlight-roles');
     void target.offsetWidth; // 强制回流以重启动画

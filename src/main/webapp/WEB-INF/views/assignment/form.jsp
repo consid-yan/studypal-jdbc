@@ -4,4 +4,4 @@
 <%@ include file="../fragments/feedback.jspf" %>
 <c:set var="standaloneForm" value="${true}"/>
 <%@ include file="requirements-form.jspf" %>
-<%@ include file="end.jspf" %>
+<%@ include file="../learning/end.jspf" %>

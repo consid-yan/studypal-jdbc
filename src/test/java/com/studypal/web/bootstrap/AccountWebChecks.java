@@ -4,11 +4,9 @@ import org.apache.catalina.startup.Tomcat;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -18,6 +16,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
+import static com.studypal.web.bootstrap.AssignmentHttpChecks.encode;
 import static com.studypal.web.bootstrap.WebHttpChecks.csrf;
 import static com.studypal.web.bootstrap.WebInfrastructureChecks.check;
 
@@ -257,7 +256,7 @@ public final class AccountWebChecks {
     }
 
     private static long managedId(Browser admin, String keyword) throws Exception {
-        var body = admin.get("/admin/users?keyword=" + encode(keyword), 200).body();
+        var body = admin.get("/admin/users?keyword=" + WebHttpChecks.encode(keyword), 200).body();
         var match = Pattern.compile("admin/users/edit\\?userId=(\\d+)").matcher(body);
         check(match.find(), "Managed account appears in the directory");
         return Long.parseLong(match.group(1));
@@ -265,10 +264,6 @@ public final class AccountWebChecks {
 
     private static String location(HttpResponse<String> response) {
         return response.headers().firstValue("location").orElseThrow();
-    }
-
-    private static String encode(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     private static final class Browser {
@@ -301,9 +296,7 @@ public final class AccountWebChecks {
 
         HttpResponse<String> post(String path, Map<String, String> fields, int expected)
                 throws IOException, InterruptedException {
-            var body = String.join("&", fields.entrySet().stream()
-                    .map(entry -> encode(entry.getKey()) + "=" + encode(entry.getValue())).toList());
-            return send(path, body, expected);
+            return send(path, encode(fields), expected);
         }
 
         private HttpResponse<String> send(String path, String body, int expected)

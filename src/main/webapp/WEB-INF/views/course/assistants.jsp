@@ -33,4 +33,4 @@
     </div>
   </div>
 </section>
-<%@ include file="course-end.jspf" %>
+<%@ include file="../learning/end.jspf" %>

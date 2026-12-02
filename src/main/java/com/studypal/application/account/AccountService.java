@@ -14,6 +14,7 @@ import com.studypal.application.major.port.MajorRepository;
 import com.studypal.application.transaction.BusinessRetry;
 import com.studypal.application.transaction.LockMode;
 import com.studypal.application.transaction.TransactionManager;
+import com.studypal.domain.id.CourseId;
 import com.studypal.domain.id.MajorId;
 import com.studypal.domain.id.UserId;
 import com.studypal.domain.model.course.Course;
@@ -317,7 +318,7 @@ public final class AccountService {
             }
         } else if (target.getRole() == Role.LECTURER) {
             var activeCourses = courses.findActiveByLecturerId(targetId).stream().map(Course::getId)
-                    .sorted(Comparator.comparingLong(id -> id.value())).toList();
+                    .sorted(Comparator.comparingLong(CourseId::value)).toList();
             for (var courseId : activeCourses) {
                 Course course = courses.lockById(courseId, SHARED).orElseThrow(() -> missing("Course"));
                 if (course.getStatus() == CourseStatus.ACTIVE && course.getLecturerId().equals(targetId)) {

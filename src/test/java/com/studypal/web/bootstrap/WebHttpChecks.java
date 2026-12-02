@@ -28,6 +28,7 @@ import java.util.concurrent.Executors;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static com.studypal.web.bootstrap.WebInfrastructureChecks.check;
 
@@ -189,7 +190,7 @@ public final class WebHttpChecks {
         try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
             var first = workers.submit(() -> request(client, base, "/login", sharedCookie, submission).statusCode());
             var second = workers.submit(() -> request(client, base, "/login", sharedCookie, submission).statusCode());
-            check(List.of(first.get(), second.get()).stream().sorted().toList().equals(List.of(303, 403)),
+            check(Stream.of(first.get(), second.get()).sorted().toList().equals(List.of(303, 403)),
                     "Concurrent submissions can establish the anonymous session only once");
         }
     }
@@ -249,7 +250,7 @@ public final class WebHttpChecks {
         return "identifier=demo.student&password=" + encode(DEMO_PASSWORD);
     }
 
-    private static String encode(String value) {
+    static String encode(String value) {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 

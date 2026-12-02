@@ -411,10 +411,6 @@ textarea {
     animation: progress-fill 1s ease-out 0.2s both;
 }
 
-.progress-fill.accent {
-    background: var(--accent);
-}
-
 .action-btn {
     display: inline-flex;
     align-items: center;

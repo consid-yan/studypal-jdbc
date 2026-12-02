@@ -11,8 +11,6 @@
     <packaging>war</packaging>
 
     <properties>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <failOnMissingWebXml>false</failOnMissingWebXml>
         <studypal.war.configExcludes>**/studypal-*.properties,**/*-local.properties,**/*.local.properties,**/*-local.yml,**/*-local.yaml,**/*.local.yml,**/*.local.yaml,**/*secret*.properties,**/*secret*.yml,**/*secret*.yaml,**/*secret*.json,**/*credential*.properties,**/*credential*.yml,**/*credential*.yaml,**/*credential*.json,**/.env,**/.env.*,**/*.env,**/*.env.*,**/secrets/**,**/credentials/**,**/config/environments/**</studypal.war.configExcludes>

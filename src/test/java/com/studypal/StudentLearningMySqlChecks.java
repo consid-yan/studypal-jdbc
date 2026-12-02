@@ -1,5 +1,6 @@
 package com.studypal;
 
+import com.studypal.application.analytics.AnalyticsService;
 import com.studypal.application.assignment.AssignmentService.Requirements;
 import com.studypal.application.assignment.LearningStepService.Details;
 import com.studypal.application.assignment.LearningStepService.Plan;
@@ -82,7 +83,7 @@ public final class StudentLearningMySqlChecks {
         f.assignmentService.revisePublished(LECTURER, late, requirements);
         check(!f.progressService.learningRecord(STUDENT, late).overdue() && f.analytics.studentDashboard(STUDENT)
                 .assignments().stream().filter(row -> row.record().assignment().assignmentId().equals(late))
-                .noneMatch(row -> row.overdue()), "Current deadline extension affects both views");
+                .noneMatch(AnalyticsService.StudentAssignment::overdue), "Current deadline extension affects both views");
     }
 
     private static void privateSteps(ApplicationMySqlFixture f) {

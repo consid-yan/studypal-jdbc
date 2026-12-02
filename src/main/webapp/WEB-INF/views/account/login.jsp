@@ -14,7 +14,6 @@ tailwind.config = {
     extend: {
       colors: {
         cream: '#F4EBDD',
-        creamLight: '#F7F0E4',
         card: '#FFF9EF',
         textDark: '#2E241B',
         textMuted: '#766A5D',

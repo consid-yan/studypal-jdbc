@@ -2,7 +2,6 @@ package com.studypal.web.controller.account;
 
 import com.studypal.application.access.Actor;
 import com.studypal.application.account.query.AccountDirectoryQueries.Detail;
-import com.studypal.application.error.ApplicationErrorCode;
 import com.studypal.application.error.ApplicationException;
 import com.studypal.error.StudyPalException;
 import com.studypal.web.bootstrap.ApplicationComponents;
@@ -18,7 +17,6 @@ import java.io.IOException;
 
 public final class PersonalAccountServlet extends HttpServlet {
     private static final String PROFILE = "/account/profile";
-    private static final String PASSWORD = "/account/password";
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)

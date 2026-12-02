@@ -22,7 +22,6 @@ final class AssignmentPages {
     static final String PUBLISH = LIST + "/publish";
     static final String REVISE = LIST + "/revise";
     static final String CANCEL = LIST + "/cancel";
-    static final String PROGRESS = LIST + "/progress";
     static final String FEEDBACK = LIST + "/feedback";
     static final String EDIT_FEEDBACK = FEEDBACK + "/edit";
     static final ZoneId ZONE = ZoneId.of("Asia/Singapore");
