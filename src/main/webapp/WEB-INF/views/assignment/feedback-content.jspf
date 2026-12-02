@@ -1,0 +1,2 @@
+<p class="muted"><c:out value="${entry.created()}"/><c:if test="${not empty entry.updated()}"> &middot; Edited <c:out value="${entry.updated()}"/></c:if></p>
+<p style="margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere"><c:out value="${entry.content()}"/></p>

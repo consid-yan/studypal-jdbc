@@ -1,0 +1,3 @@
+<%@ include file="../fragments/csrf.jspf" %>
+<input type="hidden" name="assignmentId" value="${assignmentLinkId}">
+<input type="hidden" name="reviewToken" value="<c:out value='${reviewToken}'/>">

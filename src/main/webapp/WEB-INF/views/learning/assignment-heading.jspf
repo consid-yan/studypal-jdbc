@@ -1,0 +1,12 @@
+<section class="warm-card p-6 mb-6 fade-in" style="overflow-wrap:anywhere">
+  <div class="flex items-start justify-between gap-4 flex-wrap">
+    <div>
+      <p class="text-xs text-textMuted font-pixel mb-2" style="font-size:8px"><c:out value="${learning.courseName()}"/></p>
+      <h2 class="text-2xl font-bold text-textDark"><c:out value="${learning.title()}"/></h2>
+      <c:if test="${not empty learning.description()}"><p class="text-sm text-textMuted mt-2 max-w-[720px] learning-text"><c:out value="${learning.description()}"/></p></c:if>
+    </div>
+    <span class="text-xs bg-accent/15 text-accent px-3 py-1 rounded-full font-semibold"><c:out value="${importance}"/> importance</span>
+  </div>
+  <c:if test="${not empty history}"><p class="mt-4"><span class="badge muted">Read-only history</span> <span class="text-sm text-textMuted"><c:out value="${history}"/></span></p></c:if>
+  <%@ include file="../fragments/feedback.jspf" %>
+</section>

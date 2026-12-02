@@ -1,0 +1,5 @@
+<section class="hero-card fade-in">
+  <p class="eyebrow"><c:out value="${course.code().value()}"/> &middot; <c:out value="${course.semester().academicYear().startYear()}"/> ${course.semester().term()} &middot; Course ${courseId}</p>
+  <h2 style="overflow-wrap:anywhere"><c:out value="${course.name()}"/></h2>
+</section>
+<%@ include file="../fragments/feedback.jspf" %>

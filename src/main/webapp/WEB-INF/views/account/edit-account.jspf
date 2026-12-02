@@ -1,0 +1,30 @@
+<aside class="warm-card fade-in-d3" id="edit-account" style="scroll-margin-top:130px">
+  <h2>Edit Managed Account</h2>
+  <%@ include file="../fragments/feedback.jspf" %>
+  <div class="soft-card" style="margin-bottom:16px">
+    <p class="strong-title"><c:out value="${managed.username}"/></p>
+    <p class="muted">${managed.role} &middot; ID ${managed.id} &middot; Institutional number ${managed.businessNumber}</p>
+    <p class="muted">Created <c:out value="${managed.createdAt}"/></p>
+    <span class="badge ${managed.status eq 'DISABLED' ? 'accent' : ''}">${managed.status}</span>
+  </div>
+  <form class="form-stack" method="post" action="${pageContext.request.contextPath}/admin/users/edit#edit-account">
+    <%@ include file="../fragments/csrf.jspf" %>
+    <input type="hidden" name="userId" value="${managed.id}">
+    <c:set var="formRole" value="${managed.role}"/>
+    <c:set var="formAccount" value="${managed}"/>
+    <%@ include file="contact-fields.jspf" %>
+    <%@ include file="institution-fields.jspf" %>
+    <button class="action-btn action-btn-primary" type="submit">Save profile</button>
+  </form>
+  <c:if test="${managed.id ne viewerId}">
+    <form class="button-row" method="post" action="${pageContext.request.contextPath}/admin/users/status#edit-account" style="margin-top:16px;justify-content:flex-start">
+      <%@ include file="../fragments/csrf.jspf" %>
+      <input type="hidden" name="userId" value="${managed.id}">
+      <input type="hidden" name="enabled" value="${managed.status eq 'DISABLED'}">
+      <c:choose>
+        <c:when test="${managed.status eq 'DISABLED'}"><button class="action-btn action-btn-secondary" type="submit" data-confirm="Enable this account?">Enable account</button></c:when>
+        <c:otherwise><button class="action-btn action-btn-danger" type="submit" data-confirm="Disable this account?">Disable account</button></c:otherwise>
+      </c:choose>
+    </form>
+  </c:if>
+</aside>

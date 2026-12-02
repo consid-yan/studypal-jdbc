@@ -1,0 +1,10 @@
+<c:if test="${not empty nextAfter or not empty after}">
+  <div class="button-row" style="margin-top:16px">
+    <c:url var="firstCourses" value="/courses"><c:param name="q" value="${search}"/><c:param name="status" value="${status}"/><c:param name="participation" value="${participation}"/></c:url>
+    <c:if test="${not empty after}"><a class="action-btn action-btn-secondary" href="<c:out value='${firstCourses}'/>">First page</a></c:if>
+    <c:if test="${not empty nextAfter}">
+      <c:url var="nextCourses" value="/courses"><c:param name="q" value="${search}"/><c:param name="status" value="${status}"/><c:param name="participation" value="${participation}"/><c:param name="after" value="${nextAfter}"/></c:url>
+      <a class="action-btn action-btn-secondary" href="<c:out value='${nextCourses}'/>">Next page</a>
+    </c:if>
+  </div>
+</c:if>

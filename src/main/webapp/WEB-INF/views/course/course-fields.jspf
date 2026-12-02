@@ -1,0 +1,37 @@
+<h2><c:out value="${formHeading}"/></h2>
+<c:if test="${transfer}"><div class="soft-card" style="margin-bottom:16px"><p class="muted">Current responsible lecturer</p>
+  <p class="strong-title"><c:out value="${overview.entry().course().lecturerName()}"/></p></div></c:if>
+<form class="form-stack" method="post" action="${pageContext.request.contextPath}${formRoute}${create ? '#course-form' : ''}">
+  <%@ include file="../fragments/csrf.jspf" %>
+  <c:if test="${not create}"><input type="hidden" name="courseId" value="${courseId}"></c:if>
+  <c:if test="${not transfer}">
+    <div><label for="courseName">Course Name</label><input id="courseName" name="courseName" maxlength="150" value="<c:out value='${empty course ? "" : course.name()}'/>" required></div>
+    <c:if test="${create}"><div><label for="courseCode">Course Code</label><input id="courseCode" name="courseCode" maxlength="50" required></div></c:if>
+    <div><label for="academicYear">Academic Start Year</label><input id="academicYear" type="number" min="1" name="academicYear" value="${empty course ? '' : course.semester().academicYear().startYear()}" required></div>
+    <div><label for="term">Semester Term</label><select id="term" name="term" required>
+      <c:forEach items="${terms}" var="term"><option value="${term}" ${not empty course and course.semester().term() eq term ? 'selected' : ''}>${term}</option></c:forEach>
+    </select></div>
+    <div><label for="description">Description</label><textarea id="description" name="description"><c:out value="${empty course ? '' : course.description().orElse('')}"/></textarea></div>
+  </c:if>
+  <c:if test="${chooseLecturer}">
+    <div><label for="lecturerId">${transfer ? 'Replacement Lecturer' : 'Responsible Lecturer'}</label>
+      <select id="lecturerId" name="lecturerId" required><option value="">Select an active lecturer</option>
+        <c:forEach items="${lecturers}" var="lecturer">
+          <c:if test="${not transfer or lecturer.id().value() ne course.lecturerId().value()}">
+            <option value="${lecturer.id().value()}"><c:out value="${lecturer.fullName()}"/> &middot; <c:out value="${lecturer.department()}"/> &middot; ID ${lecturer.id().value()}</option>
+          </c:if>
+        </c:forEach>
+      </select>
+    </div>
+  </c:if>
+  <button class="action-btn action-btn-primary" type="submit">${transfer ? 'Reassign Lecturer' : 'Save Course'}</button>
+</form>
+<div class="button-row" style="margin-top:16px">
+  <c:url var="firstLecturers" value="${formRoute}"><c:if test="${not create}"><c:param name="courseId" value="${courseId}"/></c:if></c:url>
+  <c:if test="${not empty lecturerAfter}"><a class="action-btn action-btn-secondary" href="<c:out value='${firstLecturers}'/>${create ? '#course-form' : ''}">First lecturers</a></c:if>
+  <c:if test="${not empty nextLecturer}">
+    <c:url var="nextLecturers" value="${formRoute}"><c:if test="${not create}"><c:param name="courseId" value="${courseId}"/></c:if><c:param name="lecturerAfter" value="${nextLecturer}"/></c:url>
+    <a class="action-btn action-btn-secondary" href="<c:out value='${nextLecturers}'/>${create ? '#course-form' : ''}">More lecturers</a>
+  </c:if>
+  <a class="action-btn action-btn-secondary" href="${pageContext.request.contextPath}/courses${create ? '' : '/detail?courseId='}${create ? '' : courseId}">Cancel</a>
+</div>

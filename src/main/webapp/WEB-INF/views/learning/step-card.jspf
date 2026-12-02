@@ -1,0 +1,26 @@
+<article class="task-card p-4 rounded-xl bg-cream border border-border/60" style="overflow-wrap:anywhere">
+  <div class="flex items-start justify-between gap-3 flex-wrap">
+    <h3 class="text-sm font-semibold text-textDark"><c:out value="${step.title()}"/></h3>
+    <c:set var="progressState" value="${step.status().name()}"/><%@ include file="status.jspf" %>
+  </div>
+  <c:if test="${not empty step.description()}"><p class="text-sm text-textMuted mt-2 learning-text"><c:out value="${step.description()}"/></p></c:if>
+  <c:if test="${not empty step.notes()}"><p class="text-xs text-textMuted mt-2">Private step notes</p><p class="text-sm learning-text"><c:out value="${step.notes()}"/></p></c:if>
+  <c:if test="${not empty step.start()}"><p class="text-xs text-textMuted mt-2">Planned start <c:out value="${step.start()}"/></p></c:if>
+  <c:if test="${not empty step.end()}"><p class="text-xs text-textMuted mt-2">Planned end <c:out value="${step.end()}"/></p></c:if>
+  <c:if test="${not empty step.completedAt()}"><p class="text-xs text-textMuted mt-2">Completed <c:out value="${step.completedAt()}"/></p></c:if>
+  <c:if test="${learning.writable()}">
+    <div class="flex flex-wrap gap-2 mt-3">
+      <a class="action-btn action-btn-secondary" href="${pageContext.request.contextPath}/learning/steps/edit?assignmentId=${assignmentLinkId}&amp;stepId=${step.id()}">Edit Step</a>
+      <form method="post" class="flex gap-2 flex-wrap" action="${pageContext.request.contextPath}/learning/steps/status">
+        <%@ include file="step-fields.jspf" %>
+        <c:if test="${step.status().name() ne 'IN_PROGRESS'}"><button class="action-btn action-btn-secondary" type="submit" name="status" value="IN_PROGRESS">${step.status().isCompleted() ? 'Reopen' : 'Start Step'}</button></c:if>
+        <c:if test="${step.status().name() ne 'BLOCKED'}"><button class="action-btn action-btn-secondary" type="submit" name="status" value="BLOCKED">Mark Blocked</button></c:if>
+        <c:if test="${not step.status().isCompleted()}"><button class="action-btn action-btn-primary" type="submit" name="status" value="COMPLETED">Complete Step</button></c:if>
+      </form>
+      <form method="post" action="${pageContext.request.contextPath}/learning/steps/delete">
+        <%@ include file="step-fields.jspf" %>
+        <button class="action-btn action-btn-danger" type="submit" data-confirm="Delete this private learning step permanently?">Delete Step</button>
+      </form>
+    </div>
+  </c:if>
+</article>

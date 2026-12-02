@@ -1,0 +1,18 @@
+<section class="warm-card p-6 fade-in-d2">
+  <h2 class="text-base font-bold text-textDark mb-4">Course Progress</h2>
+  <div class="space-y-5">
+    <c:forEach var="item" items="${courseRows}">
+      <div style="overflow-wrap:anywhere">
+        <div class="flex items-center justify-between gap-3 mb-1.5">
+          <a class="text-sm font-semibold text-textDark" href="${pageContext.request.contextPath}/learning?courseId=${item.id()}"><c:out value="${item.name()}"/></a>
+          <span class="text-xs font-semibold text-primary">${item.percent()}%</span>
+        </div>
+        <div class="w-full h-2 bg-border/60 rounded-full overflow-hidden" role="progressbar" aria-label="<c:out value='${item.name()}'/>" aria-valuenow="${item.percent()}" aria-valuemin="0" aria-valuemax="100"><div class="h-full bg-primary rounded-full progress-bar" style="--target-width:${item.percent()}%"></div></div>
+        <p class="text-xs text-textMuted mt-1.5"><c:out value="${item.code()}"/> &middot;
+          <c:choose><c:when test="${item.total() eq 0}">No published assignments</c:when><c:otherwise>${item.completed()} / ${item.total()} completed</c:otherwise></c:choose>
+          <c:if test="${item.blocked() gt 0}"> &middot; ${item.blocked()} blocked</c:if></p>
+      </div>
+    </c:forEach>
+    <c:if test="${empty courseRows}"><p class="text-xs text-textMuted text-center py-4">No active courses.</p></c:if>
+  </div>
+</section>

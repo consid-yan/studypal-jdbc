@@ -1,0 +1,8 @@
+<form class="filter-bar" method="get" action="${pageContext.request.contextPath}/courses">
+  <div><label for="q">Search courses</label><input id="q" name="q" maxlength="150" value="<c:out value='${search}'/>" placeholder="Course name or code"></div>
+  <div><label for="status">Course status</label><select id="status" name="status">
+    <option value="">All courses</option><option value="ACTIVE" ${status eq 'ACTIVE' ? 'selected' : ''}>Active</option>
+    <option value="ARCHIVED" ${status eq 'ARCHIVED' ? 'selected' : ''}>Archived</option>
+  </select></div>
+  <button class="action-btn action-btn-primary" type="submit">Apply</button>
+</form>

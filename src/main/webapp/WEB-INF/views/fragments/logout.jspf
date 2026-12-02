@@ -1,0 +1,6 @@
+<form method="post" action="${pageContext.request.contextPath}/logout">
+  <%@ include file="csrf.jspf" %>
+  <button class="sidebar-link" type="submit">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 14H3a1 1 0 01-1-1V3a1 1 0 011-1h3M10 11l4-3-4-3M14 8H7"/></svg>Log out
+  </button>
+</form>

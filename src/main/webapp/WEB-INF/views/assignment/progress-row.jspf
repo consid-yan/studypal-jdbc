@@ -1,0 +1,8 @@
+<div class="soft-card student-progress-row">
+  <div class="user-meta" style="overflow-wrap:anywhere"><p class="strong-title"><c:out value="${row.student()}"/></p></div>
+  <span class="badge ${row.status() eq 'BLOCKED' or row.status() eq 'IN_PROGRESS' ? 'accent' : ''}">${row.status().replace('_', ' ')}</span>
+  <div class="student-progress-cell muted" style="white-space:pre-wrap;overflow-wrap:anywhere"><c:choose><c:when test="${not empty row.blocker()}"><c:out value="${row.blocker()}"/></c:when><c:when test="${not empty row.completionTime()}"><c:out value="${row.completionTime()}"/></c:when><c:otherwise>&mdash;</c:otherwise></c:choose></div>
+  <span class="muted">${row.overdue() ? 'Overdue' : not empty row.completionTime() ? 'On time' : ''}</span>
+  <span class="muted">${row.enrollment()}</span>
+  <c:if test="${row.feedbackVisible()}"><a class="action-btn action-btn-secondary" href="${pageContext.request.contextPath}/assignments/feedback?progressId=${row.progressId()}">Feedback</a></c:if>
+</div>

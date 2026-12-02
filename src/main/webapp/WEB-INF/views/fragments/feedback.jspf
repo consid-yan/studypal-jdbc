@@ -1,0 +1,6 @@
+<c:if test="${not empty formError}">
+  <div class="warm-card state-warning" role="alert" style="margin:12px 0;padding:12px;font-size:13px;"><c:out value="${formError}"/></div>
+</c:if>
+<c:if test="${saved}">
+  <div class="warm-card state-success" role="status" style="margin:12px 0;padding:12px;font-size:13px;">Changes saved.</div>
+</c:if>

@@ -1,0 +1,6 @@
+<div class="student-stats grid grid-cols-4 gap-5 mb-8 fade-in">
+  <div class="warm-card p-5 stat-card"><p class="text-xs text-textMuted mb-1">Active Courses</p><p class="text-2xl font-bold text-primary">${coursesCount}</p><p class="text-xs text-textMuted mt-1">Current enrollments</p></div>
+  <div class="warm-card p-5 stat-card"><p class="text-xs text-textMuted mb-1">Pending Assignments</p><p class="text-2xl font-bold text-accent">${pending}</p><p class="text-xs text-textMuted mt-1">${overdue} overdue</p></div>
+  <div class="warm-card p-5 stat-card"><p class="text-xs text-textMuted mb-1">Completion Rate</p><p class="text-2xl font-bold text-primary">${completion}%</p><p class="text-xs text-textMuted mt-1">${completed} of ${total} published assignments</p></div>
+  <div class="warm-card p-5 stat-card"><p class="text-xs text-textMuted mb-1">Blocked Assignments</p><p class="text-2xl font-bold text-accent">${blocked}</p><p class="text-xs text-textMuted mt-1">Assignments with a reported blocker</p></div>
+</div>

@@ -1,0 +1,3 @@
+<%@ include file="../fragments/csrf.jspf" %>
+<input type="hidden" name="assignmentId" value="${assignmentLinkId}">
+<input type="hidden" name="stepId" value="${step.id()}">
