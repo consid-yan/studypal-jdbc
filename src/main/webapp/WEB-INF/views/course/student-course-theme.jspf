@@ -1,0 +1,37 @@
+<style>
+.filter-chip {
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid #E2D2BD;
+  color: #766A5D;
+  background: transparent;
+}
+.filter-chip:hover {
+  border-color: #3F5F46;
+  color: #3F5F46;
+}
+.filter-chip.active {
+  background: #3F5F46;
+  color: #fff;
+  border-color: #3F5F46;
+}
+
+.course-card {
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.course-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(46, 36, 27, 0.1);
+}
+
+@media (max-width: 960px) {
+  .student-main .course-stats,
+  .student-main .course-grid { grid-template-columns: minmax(0, 1fr); }
+  .course-toolbar,
+  .course-join-row { align-items: stretch; flex-direction: column; }
+}
+</style>

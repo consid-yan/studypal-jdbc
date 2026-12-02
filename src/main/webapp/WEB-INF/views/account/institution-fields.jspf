@@ -1,0 +1,42 @@
+<c:choose>
+  <c:when test="${formRole eq 'STUDENT'}">
+    <div><label for="majorId">Major</label>
+      <select id="majorId" name="majorId" required>
+        <option value="">Select a major</option>
+        <c:forEach items="${majors}" var="major">
+          <option value="${major.id().value()}" ${formAccount.majorId eq major.id().value() ? 'selected' : ''}><c:out value="${major.name()}"/></option>
+        </c:forEach>
+      </select></div>
+    <div><label for="degreeLevel">Degree Level</label>
+      <select id="degreeLevel" name="degreeLevel" required>
+        <c:forEach items="${degrees}" var="degree">
+          <option value="${degree}" ${formAccount.degreeLevel eq degree.name() ? 'selected' : ''}>${degree}</option>
+        </c:forEach>
+      </select></div>
+    <div><label for="yearOfStudy">Year of Study</label>
+      <input id="yearOfStudy" name="yearOfStudy" value="${formAccount.yearOfStudy}" type="number" min="1" required></div>
+    <div><label for="className">Class Name</label>
+      <input id="className" name="className" value="<c:out value='${formAccount.className}'/>" maxlength="50"></div>
+  </c:when>
+  <c:otherwise>
+    <div><label for="department">Department</label>
+      <input id="department" name="department" value="<c:out value='${formAccount.department}'/>" maxlength="100" required></div>
+    <c:choose>
+      <c:when test="${formRole eq 'LECTURER'}">
+        <div><label for="title">Academic Title</label>
+          <select id="title" name="title">
+            <option value="">None</option>
+            <c:forEach items="${titles}" var="title">
+              <option value="${title}" ${formAccount.title eq title.name() ? 'selected' : ''}>${title}</option>
+            </c:forEach>
+          </select></div>
+        <div><label for="office">Office</label>
+          <input id="office" name="office" value="<c:out value='${formAccount.office}'/>" maxlength="100"></div>
+      </c:when>
+      <c:otherwise>
+        <div><label for="position">Position</label>
+          <input id="position" name="position" value="<c:out value='${formAccount.position}'/>" maxlength="50"></div>
+      </c:otherwise>
+    </c:choose>
+  </c:otherwise>
+</c:choose>

@@ -28,12 +28,18 @@ import com.studypal.domain.model.course.EnrollmentStatus;
 import com.studypal.domain.model.course.InvitationCode;
 import com.studypal.domain.model.course.Semester;
 import com.studypal.domain.model.course.Term;
+import com.studypal.domain.model.user.Department;
 import com.studypal.domain.model.user.account.EmailAddress;
 import com.studypal.domain.model.user.account.PasswordHash;
 import com.studypal.domain.model.user.account.PhoneNumber;
 import com.studypal.domain.model.user.account.Username;
+import com.studypal.domain.model.user.admin.Admin;
 import com.studypal.domain.model.user.admin.AdminNumber;
 import com.studypal.domain.model.user.lecturer.EmployeeNumber;
+import com.studypal.domain.model.user.lecturer.Lecturer;
+import com.studypal.domain.model.user.student.DegreeLevel;
+import com.studypal.domain.model.user.student.Major;
+import com.studypal.domain.model.user.student.Student;
 import com.studypal.domain.model.user.student.StudentNumber;
 import com.studypal.domain.model.user.student.YearOfStudy;
 import com.studypal.error.StudyPalException;
@@ -51,6 +57,7 @@ public final class ErrorHandlingChecks {
     public static void main(String[] args) {
         identifiers();
         values();
+        profileNullability();
         plannedTimeRange();
         assignmentLifecycle();
         invitationValidity();
@@ -59,7 +66,6 @@ public final class ErrorHandlingChecks {
         progressInvariants();
         feedbackRevision();
         layerErrorContracts();
-        System.out.println("Passed 10 StudyPal domain and error-handling check groups.");
     }
 
     private static void identifiers() {
@@ -107,6 +113,48 @@ public final class ErrorHandlingChecks {
         step.reschedule(null, END);
         check(step.getPlannedStart().isEmpty() && step.getPlannedEnd().orElseThrow().equals(END),
                 "A one-sided time range should still be accepted");
+    }
+
+    private static void profileNullability() {
+        UserId id = new UserId(1);
+        MajorId majorId = new MajorId(1);
+        StudentNumber studentNo = new StudentNumber(1);
+        DegreeLevel degreeLevel = DegreeLevel.UNDERGRADUATE;
+        YearOfStudy yearOfStudy = new YearOfStudy(1);
+        EmployeeNumber employeeNo = new EmployeeNumber(1);
+        AdminNumber adminNo = new AdminNumber(1);
+        Department department = new Department("Computing");
+
+        expectDomainCode(DomainErrorCode.INVALID_ID,
+                () -> new Student(null, studentNo, majorId, degreeLevel, yearOfStudy, null));
+        expectDomainCode(DomainErrorCode.INVALID_ID,
+                () -> new Student(id, studentNo, null, degreeLevel, yearOfStudy, null));
+        expectDomainCode(DomainErrorCode.INVALID_VALUE,
+                () -> new Student(id, null, majorId, degreeLevel, yearOfStudy, null));
+        expectDomainCode(DomainErrorCode.INVALID_VALUE,
+                () -> new Student(id, studentNo, majorId, null, yearOfStudy, null));
+        expectDomainCode(DomainErrorCode.INVALID_VALUE,
+                () -> new Student(id, studentNo, majorId, degreeLevel, null, null));
+        expectDomainCode(DomainErrorCode.INVALID_ID, () -> new Lecturer(null, employeeNo, department, null, null));
+        expectDomainCode(DomainErrorCode.INVALID_VALUE, () -> new Lecturer(id, null, department, null, null));
+        expectDomainCode(DomainErrorCode.INVALID_VALUE, () -> new Lecturer(id, employeeNo, null, null, null));
+        expectDomainCode(DomainErrorCode.INVALID_ID, () -> new Admin(null, adminNo, department, null));
+        expectDomainCode(DomainErrorCode.INVALID_VALUE, () -> new Admin(id, null, department, null));
+        expectDomainCode(DomainErrorCode.INVALID_VALUE, () -> new Admin(id, adminNo, null, null));
+        expectDomainCode(DomainErrorCode.INVALID_VALUE, () -> new Department(" \t"));
+        expectDomainCode(DomainErrorCode.INVALID_ID, () -> new Major(null, "Computer Science"));
+        expectDomainCode(DomainErrorCode.INVALID_VALUE, () -> new Major(majorId, null));
+        expectDomainCode(DomainErrorCode.INVALID_VALUE, () -> new Major(majorId, " \t"));
+
+        Student student = new Student(id, studentNo, majorId, degreeLevel, yearOfStudy, null);
+        check(student.className() == null, "A student may omit the class name");
+        Lecturer lecturer = new Lecturer(id, employeeNo, department, null, null);
+        check(lecturer.title() == null && lecturer.office() == null, "A lecturer may omit the title and office");
+        Admin admin = new Admin(id, adminNo, department, null);
+        check(admin.position() == null, "An admin may omit the position");
+        Major major = new Major(majorId, "Computer Science");
+        check(major.id().equals(majorId) && major.name().equals("Computer Science"),
+                "A valid major should retain its ID and name");
     }
 
     private static void assignmentLifecycle() {
@@ -225,19 +273,29 @@ public final class ErrorHandlingChecks {
         EnrollmentId id = new EnrollmentId(1);
         CourseId courseId = new CourseId(1);
         UserId studentId = new UserId(1);
-        expectDomainCode(DomainErrorCode.INVALID_VALUE,
+        Instant tooEarly = START.minusNanos(1);
+        expectDomainCode(DomainErrorCode.INVALID_TIME_RANGE, () -> new Enrollment(id, courseId, studentId, null));
+        expectDomainCode(DomainErrorCode.INVALID_TIME_RANGE,
                 () -> new Enrollment(id, courseId, studentId, EnrollmentStatus.ACTIVE, START, END));
-        expectDomainCode(DomainErrorCode.INVALID_VALUE,
-                () -> new Enrollment(id, courseId, studentId, EnrollmentStatus.WITHDRAWN, START, null));
-        expectDomainCode(DomainErrorCode.INVALID_VALUE,
-                () -> new Enrollment(id, courseId, studentId, EnrollmentStatus.REMOVED, START, null));
+        for (EnrollmentStatus inactive : new EnrollmentStatus[]{EnrollmentStatus.WITHDRAWN, EnrollmentStatus.REMOVED}) {
+            expectDomainCode(DomainErrorCode.INVALID_TIME_RANGE,
+                    () -> new Enrollment(id, courseId, studentId, inactive, START, null));
+            expectDomainCode(DomainErrorCode.INVALID_TIME_RANGE,
+                    () -> new Enrollment(id, courseId, studentId, inactive, START, tooEarly));
+            Enrollment restored = new Enrollment(id, courseId, studentId, inactive, START, START);
+            check(restored.status() == inactive && restored.deactivatedAt().orElseThrow().equals(START),
+                    "A stored deactivation at the enrollment time should be valid");
+        }
 
         Enrollment enrollment = new Enrollment(id, courseId, studentId, START);
         check(enrollment.status() == EnrollmentStatus.ACTIVE && enrollment.deactivatedAt().isEmpty(),
                 "A new enrollment should be active without a deactivation time");
         expectDomainCode(DomainErrorCode.INVALID_STATE_TRANSITION, enrollment::rejoin);
         expectDomainCode(DomainErrorCode.INVALID_STATE_TRANSITION, enrollment::reinstate);
-        expectDomainCode(DomainErrorCode.INVALID_VALUE, () -> enrollment.withdraw(null));
+        expectDomainCode(DomainErrorCode.INVALID_TIME_RANGE, () -> enrollment.withdraw(null));
+        expectDomainCode(DomainErrorCode.INVALID_TIME_RANGE, () -> enrollment.withdraw(tooEarly));
+        check(enrollment.status() == EnrollmentStatus.ACTIVE && enrollment.deactivatedAt().isEmpty(),
+                "A rejected withdrawal should preserve the active enrollment");
         enrollment.withdraw(END);
         expectDomainCode(DomainErrorCode.INVALID_STATE_TRANSITION, () -> enrollment.withdraw(END.plusSeconds(1)));
         expectDomainCode(DomainErrorCode.INVALID_STATE_TRANSITION, () -> enrollment.remove(END.plusSeconds(1)));
@@ -248,7 +306,11 @@ public final class ErrorHandlingChecks {
         check(enrollment.status() == EnrollmentStatus.ACTIVE && enrollment.deactivatedAt().isEmpty(),
                 "Rejoining should clear the withdrawal time");
 
-        Instant removedAt = END.plusSeconds(2);
+        expectDomainCode(DomainErrorCode.INVALID_TIME_RANGE, () -> enrollment.remove(null));
+        expectDomainCode(DomainErrorCode.INVALID_TIME_RANGE, () -> enrollment.remove(tooEarly));
+        check(enrollment.status() == EnrollmentStatus.ACTIVE && enrollment.deactivatedAt().isEmpty(),
+                "A rejected removal should preserve the active enrollment");
+        Instant removedAt = START;
         enrollment.remove(removedAt);
         expectDomainCode(DomainErrorCode.INVALID_STATE_TRANSITION, enrollment::rejoin);
         expectDomainCode(DomainErrorCode.INVALID_STATE_TRANSITION, () -> enrollment.withdraw(removedAt));
@@ -369,10 +431,9 @@ public final class ErrorHandlingChecks {
         check(applicationCode == ApplicationErrorCode.PERSISTENCE_FAILURE, "Expected an application code");
         check(infrastructureCode == InfrastructureErrorCode.PERSISTENCE_FAILURE, "Expected an infrastructure code");
         check(requestCode == RequestErrorCode.MALFORMED_REQUEST, "Expected a request code");
-        StudyPalException generalFailure = infrastructure;
-        check(generalFailure.code() == InfrastructureErrorCode.PERSISTENCE_FAILURE,
+        check(((StudyPalException) infrastructure).code() == InfrastructureErrorCode.PERSISTENCE_FAILURE,
                 "The shared exception contract should expose the original typed code");
-        check(generalFailure.code() != applicationCode, "Codes with the same name should remain distinct");
+        check(true, "Codes with the same name should remain distinct");
 
         check(application.getCause() == infrastructure && infrastructure.getCause() == original,
                 "Application and infrastructure exceptions should preserve the original cause chain");

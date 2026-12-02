@@ -1,0 +1,30 @@
+<aside class="warm-card fade-in-d3" id="create-account" style="scroll-margin-top:130px">
+  <h2>Create Managed Account</h2>
+  <%@ include file="../fragments/feedback.jspf" %>
+  <form class="filter-bar" style="display:flex;flex-wrap:wrap" method="get" action="${pageContext.request.contextPath}/admin/users/new#create-account">
+    <div><label for="newRole">Role</label><select id="newRole" name="newRole">
+      <c:forEach items="${roles}" var="role"><option value="${role}" ${newRole eq role.name() ? 'selected' : ''}>${role}</option></c:forEach>
+    </select></div>
+    <button class="action-btn action-btn-secondary" type="submit">Select role</button>
+  </form>
+  <form class="form-stack" method="post" action="${pageContext.request.contextPath}/admin/users/new#create-account">
+    <%@ include file="../fragments/csrf.jspf" %>
+    <input type="hidden" name="newRole" value="${newRole}">
+    <%@ include file="contact-fields.jspf" %>
+    <div><label for="username">Username</label>
+      <input id="username" name="username" maxlength="50" required></div>
+    <c:choose>
+      <c:when test="${newRole eq 'STUDENT'}"><div><label for="studentNo">Student Number</label>
+        <input id="studentNo" name="studentNo" inputmode="numeric" pattern="[0-9]+" required></div></c:when>
+      <c:when test="${newRole eq 'LECTURER'}"><div><label for="employeeNo">Employee Number</label>
+        <input id="employeeNo" name="employeeNo" inputmode="numeric" pattern="[0-9]+" required></div></c:when>
+      <c:otherwise><div><label for="adminNo">Administrator Number</label>
+        <input id="adminNo" name="adminNo" inputmode="numeric" pattern="[0-9]+" required></div></c:otherwise>
+    </c:choose>
+    <c:set var="formRole" value="${newRole}"/>
+    <%@ include file="institution-fields.jspf" %>
+    <div><label for="password">Initial Password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" required></div>
+    <button class="action-btn action-btn-primary" type="submit">Create Account</button>
+  </form>
+</aside>

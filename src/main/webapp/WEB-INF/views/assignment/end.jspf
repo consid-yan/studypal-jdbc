@@ -1,0 +1,2 @@
+<script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
+<%@ include file="../account/personal-end.jspf" %>

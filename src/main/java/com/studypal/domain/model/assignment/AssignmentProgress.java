@@ -104,7 +104,10 @@ public final class AssignmentProgress {
         if (!assignmentId.equals(assignment.getId())) {
             throw new DomainException(DomainErrorCode.INVALID_VALUE, "Progress belongs to a different assignment");
         }
-        Instant effectiveTime = completedAt == null ? now : completedAt;
-        return effectiveTime.isAfter(assignment.getDeadline());
+        return isOverdue(assignment.getDeadline(), completedAt, now);
+    }
+
+    public static boolean isOverdue(Instant deadline, Instant completedAt, Instant now) {
+        return (completedAt == null ? now : completedAt).isAfter(deadline);
     }
 }

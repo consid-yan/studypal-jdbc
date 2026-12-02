@@ -1,0 +1,46 @@
+<aside class="student-sidebar min-[961px]:fixed top-0 left-0 min-[961px]:w-[240px] min-[961px]:h-screen bg-card border-r border-border flex flex-col z-40">
+    <div class="p-5 border-b border-border">
+      <div class="flex items-center gap-2">
+        <span class="font-pixel text-[10px] text-primary">StudyPal</span>
+        <span class="font-pixel text-[10px] text-accent">Campus</span>
+      </div>
+      <div class="mt-3 float-mascot">
+        <svg width="28" height="28" viewBox="0 0 14 14" style="image-rendering: pixelated;">
+          <rect x="5" y="0" width="4" height="2" fill="#3F5F46"/>
+          <rect x="4" y="2" width="6" height="4" fill="#FFF9EF"/>
+          <rect x="5" y="3" width="1" height="1" fill="#2E241B"/>
+          <rect x="8" y="3" width="1" height="1" fill="#2E241B"/>
+          <rect x="6" y="5" width="2" height="1" fill="#B76E45"/>
+          <rect x="3" y="6" width="8" height="5" fill="#3F5F46"/>
+          <rect x="5" y="11" width="2" height="2" fill="#766A5D"/>
+          <rect x="7" y="11" width="2" height="2" fill="#766A5D"/>
+        </svg>
+      </div>
+    </div>
+
+    <nav class="student-nav flex-1 p-4 space-y-1">
+      <a class="sidebar-link ${activePage eq 'dashboard' ? 'active' : ''}" href="${pageContext.request.contextPath}/student">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M2 6h12"/></svg>
+        Dashboard
+      </a>
+      <a class="sidebar-link ${activePage eq 'courses' ? 'active' : ''}" href="${pageContext.request.contextPath}/courses">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h12v10H2z"/><path d="M5 1v4"/></svg>
+        My Courses
+      </a>
+      <a class="sidebar-link ${activePage eq 'assignments' ? 'active' : ''}" href="${pageContext.request.contextPath}/learning">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h10M3 8h10M3 12h6"/><circle cx="13" cy="12" r="1.5"/></svg>
+        My Assignments
+      </a>
+      <a class="sidebar-link ${activePage eq 'studentProgress' ? 'active' : ''}" href="${pageContext.request.contextPath}/student/progress">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 2"/></svg>
+        Study Statistics
+      </a>
+        <c:if test="${not empty assignmentLinkId}"><a class="sidebar-link active" href="${pageContext.request.contextPath}${learningWorkspace ? '/learning/detail' : '/assignments/detail'}?assignmentId=${assignmentLinkId}"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2h8v12H4z"/><path d="M6 5h4M6 8h4M6 11h2"/></svg>Assignment Detail</a></c:if>
+      <a class="sidebar-link ${activePage eq 'profile' ? 'active' : ''}" href="${pageContext.request.contextPath}/account/profile"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="5" r="3"/><path d="M3 14c.8-3 2.4-4 5-4s4.2 1 5 4"/></svg>My Profile</a>
+      <a class="sidebar-link ${activePage eq 'password' ? 'active' : ''}" href="${pageContext.request.contextPath}/account/password"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>Change Password</a>
+    </nav>
+
+    <div class="p-4 border-t border-border">
+      <%@ include file="logout.jspf" %>
+    </div>
+  </aside>

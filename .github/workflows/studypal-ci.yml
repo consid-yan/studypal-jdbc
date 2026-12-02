@@ -23,6 +23,7 @@ jobs:
         image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: studypal_ci
         ports:
           - "3306:3306"
         options: >-
@@ -42,9 +43,6 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Build Maven WAR
-        run: mvn -B clean package
-
       - name: Install MySQL client
         run: |
           sudo apt-get update
@@ -52,8 +50,11 @@ jobs:
 
       - name: Validate database schema and demo data
         run: |
-          mysql --host=127.0.0.1 --port=3306 --user=root --password=root < sql/creat-tables.sql
-          mysql --host=127.0.0.1 --port=3306 --user=root --password=root < sql/demo-data.sql
+          mysql --host=127.0.0.1 --port=3306 --user=root --password=root --default-character-set=utf8mb4 studypal_ci < sql/schema.sql
+          mysql --host=127.0.0.1 --port=3306 --user=root --password=root --default-character-set=utf8mb4 studypal_ci < sql/demo-data.sql
+
+      - name: Build Maven WAR
+        run: mvn -B clean package
 
       - name: Check WAR artifact exists
         run: test -f target/studypal.war

@@ -1,0 +1,11 @@
+<section class="warm-card p-6 fade-in-d3">
+  <h2 class="text-base font-bold text-textDark mb-4">Task Progress Overview</h2>
+  <div class="flex items-end justify-between gap-3 h-[150px]">
+    <c:forEach var="item" items="${statuses}">
+      <div class="flex flex-col items-center flex-1 min-w-0">
+        <div class="w-full rounded-t overflow-hidden flex items-end" aria-hidden="true" style="height:86px;background:${item.label() eq 'Blocked' or item.label() eq 'Not Started' ? 'rgba(183,110,69,.16)' : 'rgba(63,95,70,.16)'}"><div class="w-full rounded-t ${item.label() eq 'Blocked' or item.label() eq 'Not Started' ? 'bg-accent' : 'bg-primary'}" style="height:${item.barHeight()}px"></div></div>
+        <span class="text-xs text-textMuted text-center mt-2">${item.label()}</span><span class="text-xs text-textDark font-medium">${item.count()}</span>
+      </div>
+    </c:forEach>
+  </div>
+</section>

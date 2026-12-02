@@ -1,0 +1,4 @@
+<link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/workspace.css?v=4">
+<style>
+  :where(button.sidebar-link) { width: 100%; border: 0; background: transparent; text-align: left; cursor: pointer; }
+</style>

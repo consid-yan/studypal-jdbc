@@ -15,6 +15,7 @@
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <failOnMissingWebXml>false</failOnMissingWebXml>
+        <studypal.war.configExcludes>**/studypal-*.properties,**/*-local.properties,**/*.local.properties,**/*-local.yml,**/*-local.yaml,**/*.local.yml,**/*.local.yaml,**/*secret*.properties,**/*secret*.yml,**/*secret*.yaml,**/*secret*.json,**/*credential*.properties,**/*credential*.yml,**/*credential*.yaml,**/*credential*.json,**/.env,**/.env.*,**/*.env,**/*.env.*,**/secrets/**,**/credentials/**,**/config/environments/**</studypal.war.configExcludes>
     </properties>
 
     <dependencies>
@@ -34,6 +35,23 @@
             <scope>provided</scope>
         </dependency>
 
+        <dependency>
+            <groupId>jakarta.servlet.jsp.jstl</groupId>
+            <artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
+            <version>3.0.2</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>jakarta.el</groupId>
+                    <artifactId>jakarta.el-api</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.web</groupId>
+            <artifactId>jakarta.servlet.jsp.jstl</artifactId>
+            <version>3.0.1</version>
+        </dependency>
+
         <!-- MySQL Connector/J (打包进 WAR) -->
         <dependency>
             <groupId>com.mysql</groupId>
@@ -46,10 +64,50 @@
             <artifactId>password4j</artifactId>
             <version>1.8.4</version>
         </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.22.3</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.tomcat.embed</groupId>
+            <artifactId>tomcat-embed-jasper</artifactId>
+            <version>10.1.61</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
         <finalName>studypal</finalName>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <excludes>
+                    <exclude>**/studypal-*.properties</exclude>
+                    <exclude>**/*-local.properties</exclude>
+                    <exclude>**/*.local.properties</exclude>
+                    <exclude>**/*-local.yml</exclude>
+                    <exclude>**/*-local.yaml</exclude>
+                    <exclude>**/*.local.yml</exclude>
+                    <exclude>**/*.local.yaml</exclude>
+                    <exclude>**/*secret*.properties</exclude>
+                    <exclude>**/*secret*.yml</exclude>
+                    <exclude>**/*secret*.yaml</exclude>
+                    <exclude>**/*secret*.json</exclude>
+                    <exclude>**/*credential*.properties</exclude>
+                    <exclude>**/*credential*.yml</exclude>
+                    <exclude>**/*credential*.yaml</exclude>
+                    <exclude>**/*credential*.json</exclude>
+                    <exclude>**/.env</exclude>
+                    <exclude>**/.env.*</exclude>
+                    <exclude>**/*.env</exclude>
+                    <exclude>**/*.env.*</exclude>
+                    <exclude>**/secrets/**</exclude>
+                    <exclude>**/credentials/**</exclude>
+                    <exclude>**/config/environments/**</exclude>
+                </excludes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -65,11 +123,8 @@
                 <artifactId>maven-war-plugin</artifactId>
                 <version>3.4.0</version>
                 <configuration>
-                    <webResources>
-                        <resource>
-                            <directory>src/main/webapp</directory>
-                        </resource>
-                    </webResources>
+                    <warSourceExcludes>${studypal.war.configExcludes}</warSourceExcludes>
+                    <packagingExcludes>${studypal.war.configExcludes}</packagingExcludes>
                 </configuration>
             </plugin>
         </plugins>

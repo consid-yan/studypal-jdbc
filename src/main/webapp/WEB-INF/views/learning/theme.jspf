@@ -1,0 +1,16 @@
+<style>
+.task-card, .detail-card { transition: transform .2s, box-shadow .2s; }
+.task-card:hover, .detail-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(46,36,27,.1); }
+.learning-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.learning-grid > *, .detail-grid > * { min-width: 0; }
+.student-main .warm-card h2.text-2xl { font-size: 1.5rem; line-height: 2rem; margin: 0; }
+.student-main .warm-card h2.text-sm, .student-main .warm-card h3.text-sm { font-size: .875rem; }
+.learning-form input, .learning-form textarea { box-sizing: border-box; max-width: 100%; }
+.learning-form textarea { padding: 10px 12px; }
+.learning-form input[type="checkbox"] { width: auto; }
+@media (max-width: 960px) {
+  .student-main .student-stats, .student-main .student-content,
+  .student-main .detail-stats, .student-main .detail-grid, .student-main .task-grid { grid-template-columns: minmax(0, 1fr); }
+  .student-main .student-primary, .student-main .detail-primary { grid-column: span 1 / span 1; }
+}
+</style>

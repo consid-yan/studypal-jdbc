@@ -1,179 +1,98 @@
-# StudyPal JDBC
+# StudyPal
 
-StudyPal is a JSP + JDBC + MySQL learning task management system for the COMP2013J Database and Information Systems course project. It uses a lightweight JSP Model 1 architecture with plain JDBC (no ORM, no heavyweight MVC framework).
+StudyPal is a Java web application for running courses, publishing assignments, and tracking formal coursework and private study plans. It began as a database and information systems course project.
 
-## Features
+![StudyPal administrator dashboard showing synthetic demo data](docs/studypal-admin-dashboard.png)
 
-- Role-based login for students, lecturers, and administrators
-- Course creation, enrollment, and course progress display
-- Main task and sub-task management
-- Student task progress updates and completion tracking
-- Administrator user, course, and system overview pages
-- Optional AI-assisted sub-task generation (OpenAI-compatible chat endpoint)
+## Workflows
 
-## Tech Stack
+- **Administrators** manage accounts, majors, and courses, reassign lecturers, and review system metrics. Managed account creation preserves unique login identifiers and role-specific institutional numbers.
+- **Lecturers** manage courses, invitations, enrollments, and teaching assistant appointments. They draft, publish, revise, and cancel assignments, inspect formal progress, and give feedback.
+- **Students** enroll by invitation, update formal progress, report blockers, and read their feedback and history. They can keep private notes and manage private learning steps and schedules.
+- **Teaching assistants** sign in with student accounts. A course appointment permits work on their own drafts, scoped access to formal progress, and management of their own feedback. The lecturer publishes and cancels assignments. A student cannot simultaneously hold an active enrollment and a teaching assistant appointment in the same course.
+- **Optional AI planning** sends only the assignment title and description to a configured Chat Completions-compatible provider after the student requests suggestions. The student can edit and explicitly accept selected steps. Manual planning works without a provider.
 
-- Java 21
-- Jakarta Servlet 6.0 / JSP (Jakarta namespace)
-- JDBC
-- MySQL 8+
-- Apache Tomcat 10
-- Maven WAR packaging
+## Architecture and data
 
-## Prerequisites
+StudyPal uses Java 21, Maven, MySQL/InnoDB, JDBC, Jakarta Servlets, JSP/JSTL, and Tomcat. Password verification uses Password4j Argon2id. The original CSS and layouts are shared across the server-rendered views.
 
-- JDK 21
-- Maven 3.9+
-- MySQL 8 or later
-- Apache Tomcat 10 (required — it provides the Jakarta Servlet/JSP runtime this project targets)
+| Layer | Responsibility |
+| --- | --- |
+| Domain | Strongly typed IDs, entities, lifecycle transitions, and invariants. |
+| Application | Eleven cohesive services, authorization, transaction ownership, typed failures, and scoped read models. |
+| Infrastructure | JDBC repositories and query adapters, MySQL locking, password hashing, configuration, and optional AI transport. |
+| Web | Controllers and JSP/JSTL views, account and credential revalidation, CSRF, request validation, and typed error mapping. |
 
-## Project Structure
+Accounts have an administrator, lecturer, or student profile. A shared login identifier table reserves usernames and emails across all accounts. Courses associate a responsible lecturer, invitations, student enrollments, and course-specific assistant appointments. Assignments have per-student formal progress and teaching feedback. Private student notes and learning steps sit under formal progress and are visible only to their owner. Staff access to formal progress is scoped by course and role. Historical records remain subject to the read-only and authorship rules.
 
-```text
-src/main/java/com/studypal/     Java models, services, and database utilities
-src/main/webapp/                JSP pages and static assets
-src/main/resources/             Local configuration template
-sql/                            Database schema and demo data
-pom.xml                         Maven build configuration
-```
+Application use cases own transaction boundaries. JDBC uses MySQL shared and exclusive row locks in a defined order, and constraints arbitrate concurrent writes. Assignment publication and progress initialization commit together. The same protocols enforce enrollment and assistant exclusivity and prevent disabling the last active administrator. The executable tests exercise real concurrent MySQL connections and verify persisted outcomes.
 
-## Database Setup
-
-The schema script creates the `studypal_db` database itself, so you do not need to create it first.
-
-1. Run the schema script:
-
-   ```bash
-   mysql -u root -p < sql/creat-tables.sql
-   ```
-
-2. Load demo data (recommended — provides the demo accounts below):
-
-   ```bash
-   mysql -u root -p studypal_db < sql/demo-data.sql
-   ```
-
-## Local Configuration (optional)
-
-The application ships with working defaults (host `localhost:3306`, database `studypal_db`, user `root`, empty password). If your MySQL matches these, no extra configuration is needed.
-
-To use different connection settings, or to enable the AI sub-task generation feature, copy the example file and fill in your values:
-
-```bash
-cp src/main/resources/studypal-local.properties.example src/main/resources/studypal-local.properties
-```
-
-The local configuration file is ignored by Git and should not be committed.
+[Business rules](docs/BUSINESS_RULES.md) · [Application services](docs/APPLICATION_SERVICES.md) · [Persistence contracts](docs/PERSISTENCE_CONTRACTS.md) · [JDBC transactions](docs/JDBC_TRANSACTIONS.md)
 
 ## Build
 
-```bash
-mvn clean package
-```
-
-This produces `target/studypal.war`.
-
-## Run / Deploy
-
-1. Make sure MySQL is running and the schema + demo data are loaded.
-2. Deploy `target/studypal.war` to Tomcat 10 — either copy it into Tomcat's `webapps/` directory and start Tomcat, or run it from your IDE's Tomcat 10 configuration.
-3. Open the app at:
-
-   ```text
-   http://localhost:8080/studypal/
-   ```
-
-## Course domain integration
-
-`CourseId` identifies an individual course instance. Code searches may return several instances, including ones with the same semester and lecturer. A course starts `ACTIVE` and can be archived once. Archiving preserves enrollment, assignment, and progress history. The course's description is optional.
-
-### Course permissions
-
-Apply these permissions in application services using the user's account and their relationship to the specific `CourseId`. A teaching assistant is a student with a course assignment and keeps the global `STUDENT` role. Administrators retain their course administration duties, including course creation and lecturer reassignment.
-
-| Operation | Responsible lecturer | Teaching assistant | Enrolled student |
-| --- | --- | --- | --- |
-| View course information | Yes | Yes | Yes |
-| Create assignment drafts | Yes | Yes | No |
-| Publish assignments | Yes | No | No |
-| Cancel assignments | Yes | No | No |
-| View student assignment progress | Yes | Yes | Own only |
-| View reported blocker reasons | Yes | Yes | Own only |
-| View private learning steps | No | No | Own only |
-| Modify student progress | No | No | Own only |
-| Appoint or remove teaching assistants | Yes | No | No |
-| Archive the course | Yes | No | No |
-
-### Database changes for integration
-
-- Drop the global unique constraint on `COURSE.course_code` and use a non-unique search index if needed. Keep `course_id` as the primary key and allow repeated code, semester, and lecturer combinations.
-- Add course status, academic-year start, and term columns. Backfill existing courses as `ACTIVE` and translate legacy semester labels according to the academic calendar before retiring the string column. Keep `lecturer_id` mandatory and ensure course and association timestamps are present.
-- Keep the `ENROLLMENT` foreign key to `STUDENT` and enforce uniqueness on `(course_id, student_id)`. The current unique constraint on `(student_id, course_id)` already prevents the same duplicates.
-- Add `TEACHING_ASSISTANT_ASSIGNMENT` with a composite key `(course_id, assistant_id)`, foreign keys to `COURSE` and `STUDENT`, and a required assignment timestamp. Removing an association leaves the student account in place.
-- Store assignment lifecycle state and one current assignment-progress row per assignment and student when integrating the Assignment domain. Calculate course totals at read time.
-
-### Service, JDBC, and JSP changes for integration
-
-- In `CourseService`, replace code-based enrollment with enrollment by `CourseId`. If the UI starts with a code search, show the matching instances and submit the chosen ID. Map typed IDs, semester, status, and `Instant` at the JDBC boundary. Provide the lecturer name and student count through a course-list projection backed by the lecturer join and enrollment count.
-- Validate lecturer and student accounts when establishing their course relationships. Use the lecturer reference for the responsible lecturer and reserve assistant associations for students. Coordinate enrollment, assistant appointment, archiving, and assignment publication in the service transaction so concurrent writes honor the same checks. Reject new enrollments and publication when a course is archived. Reject duplicate relationships and prevent the same student from being both an enrolled learner and a teaching assistant in the same course.
-- Replace the legacy step-based SQL in `CourseService.getStudentCourseProgress` with published assignments and the selected student's `AssignmentProgress`. Count published assignments without a progress row as pending. `CourseProgress.forStudent` can derive the query result from the typed records. Drafts, cancelled assignments, and private learning steps are outside this calculation.
-- Wire assignment draft, publish, and cancel actions to the Assignment lifecycle in `TaskService`. Resolve the actor's authority from the course relationship, including when a teaching assistant created the draft.
-- Update the course JSP forms and listings to use structured semester inputs and labels, course-instance selection, and the course-list projection. Update the action handlers and controls to follow the course permissions above. The progress displays already format assignment completion as a percentage.
-- The current `CourseService` row mappers still use the former constructors for `Course` and `CourseProgress`. Course list JSPs also still request the former lecturer-name and enrollment-count getters. These references require the JDBC and projection changes above before those legacy paths can build against the new model.
-
-## Error handling
-
-`com.studypal.error` defines `ErrorCode` and the unchecked `StudyPalException`. Domain, Application, Infrastructure, and Web each own an error-code enum and a final exception that returns that enum from `code()`. Use the enum constant for error handling and reserve exception messages for diagnostics.
-
-When infrastructure adapters implement application ports, they should translate technical failures into `ApplicationException` and preserve the underlying cause. Use `PERSISTENCE_FAILURE` for persistence faults and `EXTERNAL_SERVICE_FAILURE` for upstream faults. Preserve business conflict semantics with `DUPLICATE_RESOURCE` or `CONFLICT` when the adapter can identify the violated constraint. Treat corrupt or invalid stored data as a server failure. Keep credentials, API keys, password hashes, and other secrets out of exception messages.
-
-### Future HTTP error mapping
-
-The Web layer will map typed enum constants in their request context. For example, `INVALID_VALUE` raised while validating request input maps to 400. A failure raised while reading invalid persisted data, or an unexpected internal exception, requires a server-error response. Use a safe response message and retain the original cause for diagnostics.
-
-| Error code | HTTP status |
-| --- | --- |
-| `DomainErrorCode.INVALID_ID` | 400 |
-| `DomainErrorCode.INVALID_VALUE` | 400 |
-| `DomainErrorCode.INVALID_TIME_RANGE` | 400 |
-| `DomainErrorCode.INVALID_STATE_TRANSITION` | 409 |
-| `RequestErrorCode.MISSING_PARAMETER` | 400 |
-| `RequestErrorCode.INVALID_PARAMETER` | 400 |
-| `RequestErrorCode.MALFORMED_REQUEST` | 400 |
-| `ApplicationErrorCode.UNAUTHENTICATED` | 401 |
-| `ApplicationErrorCode.INVALID_CREDENTIALS` | 401 |
-| `ApplicationErrorCode.ACCESS_DENIED` | 403 |
-| `ApplicationErrorCode.ACCOUNT_DISABLED` | 403 |
-| `ApplicationErrorCode.RESOURCE_NOT_FOUND` | 404 |
-| `ApplicationErrorCode.DUPLICATE_RESOURCE` | 409 |
-| `ApplicationErrorCode.CONFLICT` | 409 |
-| `ApplicationErrorCode.COURSE_ARCHIVED` | 409 |
-| `ApplicationErrorCode.ALREADY_ENROLLED` | 409 |
-| `ApplicationErrorCode.NOT_ENROLLED` | 403 |
-| `ApplicationErrorCode.PERSISTENCE_FAILURE`, `InfrastructureErrorCode.PERSISTENCE_FAILURE` | 500 |
-| `InfrastructureErrorCode.DATA_INTEGRITY_FAILURE` | 500 |
-| `InfrastructureErrorCode.CONFIGURATION_FAILURE` | 500 |
-| `InfrastructureErrorCode.DATABASE_UNAVAILABLE` | 503 |
-| `InfrastructureErrorCode.EXTERNAL_SERVICE_UNAVAILABLE` | 503 |
-| `InfrastructureErrorCode.INVALID_EXTERNAL_RESPONSE` | 502 |
-| `InfrastructureErrorCode.EXTERNAL_SERVICE_TIMEOUT` | 504 |
-| `ApplicationErrorCode.EXTERNAL_SERVICE_FAILURE` | 502 |
-
-### Run the focused error checks
-
-Run these commands from the repository root with JDK 21.
+Install a JDK 21, Maven 3.9 or later, MySQL 8.0.16 or later with InnoDB, and a patched Tomcat 10.1 release (Servlet 6.0 and JSP 3.1). Use the JDK 21 installation for both Maven and Tomcat. The local verification used MySQL 8.0.45 and Tomcat 10.1.61.
 
 ```sh
-javac --release 21 --source-path src/main/java -d target/error-checks src/test/java/com/studypal/ErrorHandlingChecks.java
-java -cp target/error-checks com.studypal.ErrorHandlingChecks
+java -version
+mvn -v
+mvn -B clean package
 ```
 
-## Demo Accounts
+The WAR is at `target/studypal.war`.
 
-After loading `sql/demo-data.sql`, you can log in with:
+## Initialize and configure
 
-| Role     | Username   | Password      |
-| -------- | ---------- | ------------- |
-| Admin    | `admin`    | `admin123`    |
-| Lecturer | `lecturer` | `lecturer123` |
-| Student  | `student`  | `student123`  |
+For a fresh installation, create an empty schema and apply the schema SQL. Use strict SQL mode, ordinary backslash escaping, and enabled foreign-key checks. The commands use a shell that supports input redirection, such as Bash or Windows Command Prompt.
+
+```sh
+mysql -u root -p -e "CREATE DATABASE studypal_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci"
+mysql -u root -p --default-character-set=utf8mb4 studypal_db < sql/schema.sql
+```
+
+Configure a dedicated MySQL user for the application schema. Supply `STUDYPAL_DB_URL`, `STUDYPAL_DB_USER`, and `STUDYPAL_DB_PASSWORD` to the JVM process environment. A local URL is `jdbc:mysql://127.0.0.1:3306/studypal_db`. You can instead select an external copy of the configuration template with `STUDYPAL_CONFIG`. Nonblank JVM properties take precedence over environment variables and the selected file. Keep actual settings outside the WAR and repository.
+
+For a new empty account table, leave the application offline and run the operator bootstrap in a terminal with the same database settings you will use for deployment. Create an empty extraction directory outside Tomcat's watched deployment directory, then run these commands from the repository root. On Windows use `;` in the Java classpath.
+
+```sh
+repo="$PWD"
+mkdir -p target/bootstrap
+cd target/bootstrap
+jar xf "$repo/target/studypal.war"
+java -cp 'WEB-INF/classes:WEB-INF/lib/*' com.studypal.infrastructure.bootstrap.InitialAdministrator
+```
+
+The CLI prompts for the administrator's details and password and refuses to provision after any account exists. For a disposable development database, use the demo fixtures in place of bootstrap.
+
+```sh
+mysql -u root -p --default-character-set=utf8mb4 studypal_db < sql/demo-data.sql
+```
+
+Use `demo.admin`, `demo.lecturer`, `demo.student`, or `demo.assistant` with the public fixture password `StudyPal-Demo-2026!`. Use these accounts only in an isolated fixture database.
+
+For an existing account database, stop writers and follow the offline P03 collision preflight and transactional identifier backfill before cutover. Earlier prototype schemas need a separate data migration review. W07 requires no database schema change. [Existing-database migration](docs/PERSISTENCE_CONTRACTS.md#migrating-an-existing-account-schema)
+
+To enable AI planning, supply `STUDYPAL_AI_API_URL`, `STUDYPAL_AI_API_KEY`, and `STUDYPAL_AI_MODEL` on the server. Set `STUDYPAL_AI_ENABLED=false` to disable the integration explicitly. [Configuration template](src/main/resources/studypal-local.properties.example) · [Password and AI configuration](docs/PASSWORD_SECURITY_AND_AI.md)
+
+## Deploy locally
+
+Copy `target/studypal.war` to Tomcat's `webapps` directory and start Tomcat with the configured environment. With the default WAR name the context path is `/studypal`. For local HTTP development, bind the connector to loopback and set `-Dstudypal.web.allowLocalHttp=true` in `CATALINA_OPTS`. Start with `bin/catalina.sh run` or `bin\catalina.bat run` and open `http://localhost:8080/studypal/` if you kept port 8080. Use HTTPS for any shared deployment. [Tomcat, proxy, and logging configuration](docs/DEPLOYMENT_CONFIGURATION.md#https-and-reverse-proxy)
+
+## Verify
+
+Maven compiles the standalone Java checks. Run their main classes with the test classpath. These commands use PowerShell. Use `:` instead of `;` in a Unix classpath.
+
+```powershell
+mvn -B clean package dependency:build-classpath '-Dmdep.outputFile=target/web-test-classpath.txt'
+$cp = "target/classes;target/test-classes;" + (Get-Content target/web-test-classpath.txt -Raw).Trim()
+java -cp $cp com.studypal.ErrorHandlingChecks
+java -cp $cp com.studypal.DeploymentConfigurationChecks target/studypal.war
+```
+
+The integration checks require a disposable MySQL server and fresh schemas. HTTP checks deploy the WAR on Tomcat. AI integration checks use a deterministic loopback provider. The verification guide lists all executable checks, fixture requirements, and the full Jasper precompilation command. [Verification guide and release results](docs/WEB_MIGRATION.md#verification-commands)
+
+## Security and deployment limits
+
+Login throttling is in-process. Generic login failures run normal-cost Argon2id work for unknown and disabled accounts, with timing variation from storage, accepted historical hash profiles, and runtime scheduling. Password replacement signs the initiating browser out and invalidates other sessions at their next protected request. An account's disabled status is checked on each protected request. Requests already admitted can finish under the existing Application transaction and authorization rules.
+
+The original presentation uses inline styling and scripts and relies on external asset hosts allowed by the CSP. Local deployment verification covers the packaged WAR with test HTTPS, a reverse proxy, and synthetic data. Deployment on an actual host needs verification of its TLS certificate, backend access, logging, assets, and credentials. The operator must rotate any credentials exposed in historical artifacts or commits. [Deployment configuration and credential history](docs/DEPLOYMENT_CONFIGURATION.md)

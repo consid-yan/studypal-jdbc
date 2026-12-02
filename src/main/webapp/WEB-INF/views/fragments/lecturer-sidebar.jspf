@@ -1,0 +1,22 @@
+<aside class="workspace-sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-line"><span class="pixel-word">StudyPal</span><span class="pixel-word accent">Campus</span></div>
+      <div class="mascot float-mascot"><svg width="28" height="28" viewBox="0 0 14 14" style="image-rendering:pixelated"><rect x="5" y="0" width="4" height="2" fill="#B76E45"/><rect x="4" y="2" width="6" height="4" fill="#B76E45"/><rect x="5" y="3" width="1" height="1" fill="#2E241B"/><rect x="8" y="3" width="1" height="1" fill="#2E241B"/><rect x="3" y="6" width="8" height="5" fill="#B76E45" opacity="0.6"/><rect x="5" y="11" width="2" height="2" fill="#B76E45"/><rect x="7" y="11" width="2" height="2" fill="#B76E45"/></svg></div>
+    </div>
+    <nav class="workspace-nav">
+      <c:choose>
+        <c:when test="${teachingAssistant}"><a class="sidebar-link" href="${pageContext.request.contextPath}/student"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M2 6h12"/></svg>Student Dashboard</a></c:when>
+        <c:otherwise><a class="sidebar-link ${activePage eq 'dashboard' ? 'active' : ''}" href="${pageContext.request.contextPath}/lecturer"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M2 6h12"/></svg>Dashboard</a></c:otherwise>
+      </c:choose>
+      <a class="sidebar-link ${activePage eq 'courses' ? 'active' : ''}" href="${pageContext.request.contextPath}/courses"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h12v10H2z"/><path d="M5 1v4"/></svg>My Courses</a>
+      <c:url var="teachingAssignmentsUrl" value="${teachingAssistant and empty courseId ? '/courses' : '/assignments'}">
+        <c:if test="${teachingAssistant and not empty courseId}"><c:param name="courseId" value="${courseId}"/></c:if>
+        <c:if test="${teachingAssistant and empty courseId}"><c:param name="participation" value="ASSISTANT"/></c:if>
+      </c:url>
+      <a class="sidebar-link ${activePage eq 'assignments' ? 'active' : ''}" href="<c:out value='${teachingAssignmentsUrl}'/>"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h10M3 8h10M3 12h6"/><circle cx="13" cy="12" r="1.5"/></svg>${teachingAssistant ? (empty courseId ? 'Teaching Courses' : 'Teaching Assignments') : 'Assignments'}</a>
+        <c:if test="${not empty assignmentLinkId}"><a class="sidebar-link active" href="${pageContext.request.contextPath}/assignments/detail?assignmentId=${assignmentLinkId}"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2h8v12H4z"/><path d="M6 5h4M6 8h4M6 11h2"/></svg>Assignment Detail</a></c:if>
+      <a class="sidebar-link ${activePage eq 'profile' ? 'active' : ''}" href="${pageContext.request.contextPath}/account/profile"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="5" r="3"/><path d="M3 14c.8-3 2.4-4 5-4s4.2 1 5 4"/></svg>My Profile</a>
+      <a class="sidebar-link ${activePage eq 'password' ? 'active' : ''}" href="${pageContext.request.contextPath}/account/password"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>Change Password</a>
+    </nav>
+    <div class="sidebar-footer"><%@ include file="logout.jspf" %></div>
+  </aside>

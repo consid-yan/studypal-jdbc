@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyPal <c:out value="${pageHeading}"/></title>
+<%@ include file="../fragments/workspace-head.jspf" %>
+<c:if test="${viewerRole eq 'STUDENT'}">
+  <%@ include file="../fragments/student-theme.jspf" %>
+  <c:if test="${courseWorkspace}"><%@ include file="../course/student-course-theme.jspf" %></c:if>
+  <c:if test="${learningWorkspace}"><%@ include file="../learning/theme.jspf" %></c:if>
+</c:if>
+</head>
+<c:choose>
+  <c:when test="${viewerRole eq 'STUDENT'}">
+    <body class="font-sans text-textDark paper-texture">
+    <div class="student-shell flex min-h-screen">
+      <%@ include file="../fragments/student-sidebar.jspf" %>
+      <div class="student-main min-[961px]:ml-[240px] min-w-0 flex-1 flex flex-col">
+        <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur border-b border-border px-8 py-5">
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <div>
+              <h1 class="text-xl font-bold text-textDark"><c:out value="${pageHeading}"/></h1>
+              <c:if test="${not empty studentName}"><p class="text-sm text-textMuted mt-0.5">Welcome back, <c:out value="${studentName}"/>.</p></c:if>
+              <c:if test="${courseWorkspace and pageHeading eq 'My Courses'}">
+                <p class="text-sm text-textMuted mt-0.5">Manage enrollments, join classes, and track course progress.</p>
+              </c:if>
+            </div>
+            <div class="flex items-center gap-4">
+              <span class="text-xs text-textMuted border border-border rounded-full px-3 py-1">Active Student</span>
+            </div>
+          </div>
+        </header>
+        <main class="flex-1 p-8"><div class="max-w-[1160px] mx-auto">
+  </c:when>
+  <c:otherwise>
+    <body>
+    <div class="workspace-shell">
+      <c:choose>
+        <c:when test="${viewerRole eq 'ADMIN'}">
+          <%@ include file="../fragments/admin-sidebar.jspf" %>
+        </c:when>
+        <c:otherwise>
+          <%@ include file="../fragments/lecturer-sidebar.jspf" %>
+        </c:otherwise>
+      </c:choose>
+      <div class="workspace-main">
+        <header class="workspace-header"><div class="header-inner">
+          <div><h1><c:out value="${pageHeading}"/></h1></div>
+          <div class="header-badges"><span class="pill">${viewerRole eq 'ADMIN' ? 'Active Admin' : teachingAssistant ? 'Teaching Assistant' : 'Active Lecturer'}</span></div>
+        </div></header>
+        <main class="workspace-content"><div class="content-inner">
+  </c:otherwise>
+</c:choose>

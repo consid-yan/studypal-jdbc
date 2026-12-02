@@ -1,0 +1,58 @@
+<section class="panel-grid">
+  <div class="warm-card fade-in">
+    <h2><c:out value="${formHeading}"/></h2>
+    <form class="form-stack" method="post" action="${pageContext.request.contextPath}${formRoute}">
+      <%@ include file="../fragments/csrf.jspf" %>
+      <c:choose>
+        <c:when test="${empty assignment}"><input type="hidden" name="courseId" value="${courseId}"></c:when>
+        <c:otherwise><input type="hidden" name="assignmentId" value="${assignment.id()}"></c:otherwise>
+      </c:choose>
+      <div class="form-grid">
+        <div><label for="assignment-title">Title</label><input id="assignment-title" name="title" maxlength="200" placeholder="Task title" value="<c:out value='${empty assignment ? "" : assignment.title()}'/>" required></div>
+        <div><label for="assignment-course">Course</label><input id="assignment-course" value="<c:out value='${courseCode} - ${courseName}'/>" readonly></div>
+      </div>
+      <div class="form-grid">
+        <div><label for="assignment-deadline">Deadline (Asia/Singapore, UTC+08:00)</label>
+          <input id="assignment-deadline" type="datetime-local" name="deadline" step="any" style="min-width:0" ${empty assignment ? 'required' : 'aria-describedby="current-deadline"'}>
+          <c:if test="${not empty assignment}">
+            <p id="current-deadline" class="muted">Current deadline <c:out value="${assignment.deadline()}"/>. Leave this field blank to keep it.</p>
+          </c:if>
+        </div>
+        <div><label for="assignment-importance">Importance</label><select id="assignment-importance" name="importance" required>
+          <c:forEach var="level" items="${importance}">
+            <option value="${level.name()}" ${(empty assignment and level.name() eq 'HIGH') or (not empty assignment and level eq assignment.importance()) ? 'selected' : ''}>${level.name().replace('_', ' ')}</option>
+          </c:forEach>
+        </select></div>
+      </div>
+      <div><label for="assignment-description">Description</label><textarea id="assignment-description" name="description" placeholder="Task description"><c:out value="${empty assignment ? '' : assignment.description()}"/></textarea></div>
+      <c:choose>
+        <c:when test="${standaloneForm}">
+          <div class="form-actions" style="flex-wrap:wrap">
+            <button class="action-btn action-btn-primary" type="submit">${empty assignment ? 'Save Draft' : 'Save Changes'}</button>
+            <c:if test="${empty assignment}"><a class="action-btn action-btn-secondary" href="${pageContext.request.contextPath}/assignments?courseId=${courseId}">Back to Assignments</a></c:if>
+            <c:if test="${not empty assignment}"><a class="action-btn action-btn-secondary" href="${pageContext.request.contextPath}/assignments/detail?assignmentId=${assignment.id()}">Back to Assignment</a></c:if>
+          </div>
+        </c:when>
+        <c:otherwise><button class="action-btn action-btn-primary" type="submit">Save Draft</button></c:otherwise>
+      </c:choose>
+    </form>
+  </div>
+  <aside class="warm-card fade-in-d1">
+    <c:choose>
+      <c:when test="${revising}">
+        <h2>Revision Rules</h2>
+        <div class="table-like">
+          <div class="soft-card"><p class="strong-title">Deadline</p><p class="muted">Keep the existing deadline or extend it to a later date and time.</p></div>
+          <div class="soft-card"><p class="strong-title">Student Records</p><p class="muted">Existing progress, private learning records, and feedback are retained.</p></div>
+        </div>
+      </c:when>
+      <c:otherwise>
+        <h2>Publish Rules</h2>
+        <div class="table-like">
+          <div class="soft-card"><p class="strong-title">Draft</p><p class="muted">Students can view the assignment after the responsible lecturer publishes it.</p></div>
+          <div class="soft-card"><p class="strong-title">Tracks Student Progress</p><p class="muted">Publication initializes formal progress records for enrolled students.</p></div>
+        </div>
+      </c:otherwise>
+    </c:choose>
+  </aside>
+</section>
